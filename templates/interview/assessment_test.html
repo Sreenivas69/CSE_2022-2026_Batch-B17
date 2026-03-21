@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test - {{ interview.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/proctor.js"></script>
+</head>
+<body onload="startTimerFromRemaining({{ remaining_seconds }}, submitAssessment); setupProctoring({{ test_id }}); startVideoRecording({{ test_id }});">
+  <header>
+    <h2><span class="icon">📝</span>Assessment Test</h2>
+    <div class="nav">
+      <span class="pill pill-info">Time left: <span id="timer"></span></span>
+      <span class="pill pill-info">Question <span id="currentQuestion">1</span> of <span id="totalQuestions">{{ questions|length }}</span></span>
+      <button class="btn" onclick="quitAssessment({{ test_id }})" style="background: #d93025; padding: 8px 16px; font-size: 12px; margin-left: 12px;">
+        🚪 Quit Assessment
+      </button>
+    </div>
+  </header>
+  
+  <!-- Video Preview - Fixed at top right -->
+  <div id="videoPreviewContainer" style="position: fixed; top: 70px; right: 20px; z-index: 999; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 280px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+      <h4 style="margin: 0; font-size: 14px; color: #1d2a4a;"><span class="icon badge">📹</span>Video Preview</h4>
+    </div>
+    <div style="position: relative; width: 100%; max-width: 250px;">
+      <video id="videoPreview" autoplay playsinline style="width: 100%; border: 2px solid #0f9d58; border-radius: 8px; background: #000; transform: scaleX(-1); display: block;"></video>
+      <!-- Overlay on video for timer, warnings, heads, movement -->
+      <div id="videoOverlay" style="position: absolute; top: 8px; right: 8px; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); border-radius: 8px; padding: 8px 12px; color: white; font-size: 11px; font-weight: 600; z-index: 1000; min-width: 140px; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <span style="color: #64b5f6;">⏱️ Timer:</span>
+          <span id="overlayTimer" style="color: #fff; font-weight: 700;">00:00</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <span style="color: #64b5f6;">👤 Heads:</span>
+          <span id="overlayFaceCount" style="color: #4caf50; font-weight: 700;">0</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <span style="color: #64b5f6;">📊 Movement:</span>
+          <span id="overlayMovement" style="color: #4caf50; font-weight: 700;">Stable</span>
+        </div>
+        <div id="overlayWarningRow" style="display: none; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.2);">
+          <span style="color: #ff9800;">⚠️ Warnings:</span>
+          <span id="overlayWarningCount" style="color: #ff9800; font-weight: 700;">0</span>
+        </div>
+      </div>
+    </div>
+    <canvas id="faceCanvas" style="display: none;"></canvas>
+    <canvas id="recordingCanvas" style="display: none;"></canvas>
+    <p id="videoStatus" class="muted" style="margin: 8px 0 0 0; font-size: 11px; text-align: center;">Keep your face visible</p>
+    
+    <!-- Face Detection Info -->
+    <div id="faceDetectionInfo" style="margin-top: 12px; padding: 10px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e0e0e0;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="font-size: 11px; color: #666; font-weight: 600;">👤 Faces Detected:</span>
+        <span id="faceCount" style="font-size: 12px; font-weight: bold; color: #0f9d58;">0</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: #666; font-weight: 600;">📊 Movement Status:</span>
+        <span id="movementStatus" style="font-size: 12px; font-weight: bold; color: #0f9d58;">Stable</span>
+      </div>
+    </div>
+    <div id="warningBanner" style="display: none; background: #fff3cd; border-left: 4px solid #e67e22; padding: 8px; border-radius: 6px; margin-top: 8px;">
+      <p style="margin: 0; color: #856404; font-size: 11px;"><strong>⚠️ Warning:</strong> <span id="warningText"></span></p>
+      <p style="margin: 4px 0 0 0; font-size: 10px; color: #856404;">Warnings: <span id="warningCount">0</span>/2</p>
+    </div>
+    <div id="terminationBanner" style="display: none; background: #ffebee; border-left: 4px solid #d93025; padding: 8px; border-radius: 6px; margin-top: 8px;">
+      <p style="margin: 0; color: #c62828; font-size: 11px;"><strong>❌ Terminated</strong></p>
+    </div>
+  </div>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Progress Bar -->
+      <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; margin-bottom: 20px; padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div>
+            <h3 style="margin: 0 0 4px 0; color: white; font-size: 20px;">📝 Assessment Test</h3>
+            <small style="color: rgba(255,255,255,0.9);">{{ interview.title }} - {{ interview.company_name }}</small>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 14px; margin-bottom: 4px; color: rgba(255,255,255,0.9);">Progress</div>
+            <div id="progressPercentage" style="font-size: 24px; font-weight: 700;">0%</div>
+          </div>
+        </div>
+        <div style="background: rgba(255,255,255,0.2); border-radius: 10px; height: 8px; overflow: hidden;">
+          <div id="progressBar" style="background: white; height: 100%; width: 0%; transition: width 0.3s ease; border-radius: 10px;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: rgba(255,255,255,0.9);">
+          <span>Question <span id="progressCurrent">0</span> of <span id="progressTotal">0</span></span>
+          <span id="answeredCount">0 answered</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 300px; gap: 20px;">
+        <!-- Main Question Area -->
+        <div>
+          <div class="card" id="questionCard" style="min-height: 500px;">
+            <div id="questionContainer">
+              <div style="text-align: center; padding: 40px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">⏳</div>
+                <p class="muted" style="font-size: 16px;">Loading questions...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation Buttons Card -->
+          <div class="card" style="background: #f8f9fa; margin-top: 16px;">
+            <div class="form-actions" id="navigationButtons" style="justify-content: space-between; display: flex;">
+              <!-- Buttons will be inserted here by JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+          <!-- Instructions Card -->
+          <div class="card" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #0f7bda; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #0d47a1;"><span class="icon badge">ℹ️</span>Instructions</h3>
+            <ul style="line-height: 1.8; color: #1565c0; padding-left: 20px;">
+              <li>Answer each question by selecting one option.</li>
+              <li>Navigate using Previous/Next buttons.</li>
+              <li>You can review and change answers.</li>
+              <li>Test auto-submits when time runs out.</li>
+              <li>Keep your face visible in the video preview.</li>
+            </ul>
+          </div>
+
+          <!-- Question Navigator -->
+          <div class="card" style="background: #fff;">
+            <h3 style="margin-top: 0; font-size: 16px;"><span class="icon badge">📋</span>Question Navigator</h3>
+            <div id="questionNavigator" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px;">
+              <!-- Question numbers will be inserted here -->
+            </div>
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8eef8; font-size: 12px; color: #666;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <span style="display: inline-block; width: 20px; height: 20px; border-radius: 4px; background: #e8eef8; border: 2px solid #d6ddeb;"></span>
+                <span>Not answered</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <span style="display: inline-block; width: 20px; height: 20px; border-radius: 4px; background: #c8e6c9; border: 2px solid #81c784;"></span>
+                <span>Answered</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="display: inline-block; width: 20px; height: 20px; border-radius: 4px; background: #bbdefb; border: 2px solid #64b5f6;"></span>
+                <span>Current</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form id="assessment-form" method="post" action="/assessment/submit/{{ test_id }}" style="display: none;">
+        <!-- Hidden inputs for all answers will be added here -->
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/exam.js"></script>
+  <script>
+    const questions = {{ questions|tojson }};
+    let currentQuestionIndex = 0;
+    let answers = {};
+    let timeRemaining = {{ remaining_seconds }}; // Use remaining time from server
+
+    // Check if questions are loaded
+    if (!questions || questions.length === 0) {
+      document.getElementById('questionContainer').innerHTML = `
+        <div style="text-align: center; padding: 40px;">
+          <p style="color: #d93025; font-size: 18px;">⚠️ No questions available for this assessment test.</p>
+          <p class="muted">Please contact the administrator.</p>
+        </div>
+      `;
+    }
+
+    // Initialize - use both DOMContentLoaded and window.onload as fallback
+    function initializeAssessment() {
+      if (questions && questions.length > 0) {
+        displayQuestion(0);
+        updateProgress();
+        updateQuestionNavigator();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeAssessment);
+    } else {
+      initializeAssessment();
+    }
+
+    function displayQuestion(index) {
+      if (index < 0 || index >= questions.length) return;
+      
+      currentQuestionIndex = index;
+      const question = questions[index];
+      const questionContainer = document.getElementById('questionContainer');
+      
+      // Get saved answer if exists
+      const savedAnswer = answers[question.test_question_id] || '';
+      
+      // Determine option styles based on selection
+      const getOptionStyle = (option) => {
+        if (savedAnswer === option) {
+          return 'border: 2px solid #0f9d58; background: #e8f5e9; box-shadow: 0 2px 8px rgba(15,157,88,0.2);';
+        }
+        return 'border: 2px solid #e8eef8; background: #fff;';
+      };
+      
+      questionContainer.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; box-shadow: 0 4px 12px rgba(102,126,234,0.3);">
+              ${index + 1}
+            </div>
+            <div>
+              <h3 style="margin: 0; color: #1d2a4a; font-size: 18px;">Question ${index + 1} of ${questions.length}</h3>
+              <small style="color: #666; font-size: 12px;">${question.difficulty || 'Medium'} Difficulty</small>
+            </div>
+          </div>
+          <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border-left: 4px solid #667eea; margin-bottom: 24px;">
+            <p style="font-size: 18px; margin: 0; line-height: 1.8; color: #1d2a4a; font-weight: 500;">${escapeHtml(question.question_text)}</p>
+          </div>
+        </div>
+        <div style="margin-top: 24px;">
+          <label style="display: flex; align-items: center; padding: 16px; margin: 12px 0; border-radius: 12px; cursor: pointer; transition: all 0.3s; ${getOptionStyle('A')}" 
+                 onmouseover="if('${savedAnswer}' !== 'A') this.style.borderColor='#0f7bda'; this.style.background='${savedAnswer === 'A' ? '#e8f5e9' : '#f0f7ff'}'; this.style.transform='translateX(4px)';" 
+                 onmouseout="this.style.borderColor='${savedAnswer === 'A' ? '#0f9d58' : '#e8eef8'}'; this.style.background='${savedAnswer === 'A' ? '#e8f5e9' : '#fff'}'; this.style.transform='translateX(0)';"
+                 onclick="selectOption('${question.test_question_id}', 'A')">
+            <input type="radio" name="q_${question.test_question_id}" value="A" ${savedAnswer === 'A' ? 'checked' : ''} 
+                   onchange="saveAnswer('${question.test_question_id}', 'A'); updateQuestionNavigator();" 
+                   style="margin-right: 12px; width: 20px; height: 20px; cursor: pointer;">
+            <div style="flex: 1;">
+              <strong style="color: #0f7bda; font-size: 16px; margin-right: 8px;">A)</strong>
+              <span style="font-size: 16px; color: #1d2a4a;">${escapeHtml(question.option_a)}</span>
+            </div>
+          </label>
+          <label style="display: flex; align-items: center; padding: 16px; margin: 12px 0; border-radius: 12px; cursor: pointer; transition: all 0.3s; ${getOptionStyle('B')}" 
+                 onmouseover="if('${savedAnswer}' !== 'B') this.style.borderColor='#0f7bda'; this.style.background='${savedAnswer === 'B' ? '#e8f5e9' : '#f0f7ff'}'; this.style.transform='translateX(4px)';" 
+                 onmouseout="this.style.borderColor='${savedAnswer === 'B' ? '#0f9d58' : '#e8eef8'}'; this.style.background='${savedAnswer === 'B' ? '#e8f5e9' : '#fff'}'; this.style.transform='translateX(0)';"
+                 onclick="selectOption('${question.test_question_id}', 'B')">
+            <input type="radio" name="q_${question.test_question_id}" value="B" ${savedAnswer === 'B' ? 'checked' : ''} 
+                   onchange="saveAnswer('${question.test_question_id}', 'B'); updateQuestionNavigator();" 
+                   style="margin-right: 12px; width: 20px; height: 20px; cursor: pointer;">
+            <div style="flex: 1;">
+              <strong style="color: #0f7bda; font-size: 16px; margin-right: 8px;">B)</strong>
+              <span style="font-size: 16px; color: #1d2a4a;">${escapeHtml(question.option_b)}</span>
+            </div>
+          </label>
+          <label style="display: flex; align-items: center; padding: 16px; margin: 12px 0; border-radius: 12px; cursor: pointer; transition: all 0.3s; ${getOptionStyle('C')}" 
+                 onmouseover="if('${savedAnswer}' !== 'C') this.style.borderColor='#0f7bda'; this.style.background='${savedAnswer === 'C' ? '#e8f5e9' : '#f0f7ff'}'; this.style.transform='translateX(4px)';" 
+                 onmouseout="this.style.borderColor='${savedAnswer === 'C' ? '#0f9d58' : '#e8eef8'}'; this.style.background='${savedAnswer === 'C' ? '#e8f5e9' : '#fff'}'; this.style.transform='translateX(0)';"
+                 onclick="selectOption('${question.test_question_id}', 'C')">
+            <input type="radio" name="q_${question.test_question_id}" value="C" ${savedAnswer === 'C' ? 'checked' : ''} 
+                   onchange="saveAnswer('${question.test_question_id}', 'C'); updateQuestionNavigator();" 
+                   style="margin-right: 12px; width: 20px; height: 20px; cursor: pointer;">
+            <div style="flex: 1;">
+              <strong style="color: #0f7bda; font-size: 16px; margin-right: 8px;">C)</strong>
+              <span style="font-size: 16px; color: #1d2a4a;">${escapeHtml(question.option_c)}</span>
+            </div>
+          </label>
+          <label style="display: flex; align-items: center; padding: 16px; margin: 12px 0; border-radius: 12px; cursor: pointer; transition: all 0.3s; ${getOptionStyle('D')}" 
+                 onmouseover="if('${savedAnswer}' !== 'D') this.style.borderColor='#0f7bda'; this.style.background='${savedAnswer === 'D' ? '#e8f5e9' : '#f0f7ff'}'; this.style.transform='translateX(4px)';" 
+                 onmouseout="this.style.borderColor='${savedAnswer === 'D' ? '#0f9d58' : '#e8eef8'}'; this.style.background='${savedAnswer === 'D' ? '#e8f5e9' : '#fff'}'; this.style.transform='translateX(0)';"
+                 onclick="selectOption('${question.test_question_id}', 'D')">
+            <input type="radio" name="q_${question.test_question_id}" value="D" ${savedAnswer === 'D' ? 'checked' : ''} 
+                   onchange="saveAnswer('${question.test_question_id}', 'D'); updateQuestionNavigator();" 
+                   style="margin-right: 12px; width: 20px; height: 20px; cursor: pointer;">
+            <div style="flex: 1;">
+              <strong style="color: #0f7bda; font-size: 16px; margin-right: 8px;">D)</strong>
+              <span style="font-size: 16px; color: #1d2a4a;">${escapeHtml(question.option_d)}</span>
+            </div>
+          </label>
+        </div>
+      `;
+      
+      // Update navigation buttons
+      const navButtons = document.getElementById('navigationButtons');
+      navButtons.innerHTML = `
+        <button type="button" class="btn-secondary btn" onclick="previousQuestion()" ${index === 0 ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+          ← Previous
+        </button>
+        <div>
+          ${index === questions.length - 1 
+            ? '<button type="button" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%); padding: 12px 24px; font-size: 16px; box-shadow: 0 4px 12px rgba(15,157,88,0.3);" onclick="submitAssessment()">✓ Submit Assessment</button>'
+            : '<button type="button" class="btn" style="background: linear-gradient(135deg, #0f7bda 0%, #0d5fa8 100%); padding: 12px 24px; font-size: 16px; box-shadow: 0 4px 12px rgba(15,123,218,0.3);" onclick="nextQuestion()">Next →</button>'
+          }
+        </div>
+      `;
+      
+      updateProgress();
+      updateQuestionNavigator();
+    }
+
+    function selectOption(questionId, option) {
+      const radio = document.querySelector(`input[name="q_${questionId}"][value="${option}"]`);
+      if (radio) {
+        radio.checked = true;
+        saveAnswer(questionId, option);
+      }
+    }
+
+    function saveAnswer(questionId, answer) {
+      answers[questionId] = answer;
+    }
+
+    function previousQuestion() {
+      if (currentQuestionIndex > 0) {
+        displayQuestion(currentQuestionIndex - 1);
+      }
+    }
+
+    function nextQuestion() {
+      if (currentQuestionIndex < questions.length - 1) {
+        displayQuestion(currentQuestionIndex + 1);
+      }
+    }
+
+    function updateProgress() {
+      document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+      document.getElementById('totalQuestions').textContent = questions.length;
+      document.getElementById('progressCurrent').textContent = currentQuestionIndex + 1;
+      document.getElementById('progressTotal').textContent = questions.length;
+      
+      // Update progress bar
+      const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+      document.getElementById('progressBar').style.width = progress + '%';
+      document.getElementById('progressPercentage').textContent = Math.round(progress) + '%';
+      
+      // Update answered count
+      const answeredCount = Object.keys(answers).filter(k => answers[k]).length;
+      document.getElementById('answeredCount').textContent = answeredCount + ' answered';
+    }
+    
+    function updateQuestionNavigator() {
+      const navigator = document.getElementById('questionNavigator');
+      if (!navigator) return;
+      
+      navigator.innerHTML = '';
+      questions.forEach((q, idx) => {
+        const isAnswered = answers[q.test_question_id] && answers[q.test_question_id] !== '';
+        const isCurrent = idx === currentQuestionIndex;
+        
+        let bgColor = '#e8eef8';
+        let borderColor = '#d6ddeb';
+        let color = '#666';
+        
+        if (isCurrent) {
+          bgColor = '#bbdefb';
+          borderColor = '#64b5f6';
+          color = '#0d47a1';
+        } else if (isAnswered) {
+          bgColor = '#c8e6c9';
+          borderColor = '#81c784';
+          color = '#1b5e20';
+        }
+        
+        const btn = document.createElement('button');
+        btn.textContent = idx + 1;
+        btn.style.cssText = `
+          width: 40px;
+          height: 40px;
+          border-radius: 8px;
+          border: 2px solid ${borderColor};
+          background: ${bgColor};
+          color: ${color};
+          font-weight: ${isCurrent ? '700' : '600'};
+          cursor: pointer;
+          transition: all 0.2s;
+          font-size: 14px;
+        `;
+        btn.onmouseover = function() {
+          this.style.transform = 'scale(1.1)';
+          this.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+        };
+        btn.onmouseout = function() {
+          this.style.transform = 'scale(1)';
+          this.style.boxShadow = 'none';
+        };
+        btn.onclick = function() {
+          displayQuestion(idx);
+        };
+        navigator.appendChild(btn);
+      });
+    }
+
+    async function submitAssessment() {
+      // Save all video chunks before submitting
+      await saveAllVideoChunks({{ test_id }});
+      
+      // Add all answers to the form
+      const form = document.getElementById('assessment-form');
+      form.innerHTML = '';
+      
+      questions.forEach(q => {
+        const answer = answers[q.test_question_id] || '';
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = `q_${q.test_question_id}`;
+        input.value = answer;
+        form.appendChild(input);
+      });
+      
+      // Submit the form
+      form.submit();
+    }
+
+    async function quitAssessment(testId) {
+      // Show confirmation dialog
+      if (confirm('Are you sure you want to quit the assessment test? Your progress will be saved, but you cannot resume later.')) {
+        // Stop face detection
+        if (faceDetectionInterval) {
+          clearInterval(faceDetectionInterval);
+        }
+        
+        // Stop recording canvas loop
+        if (recordingCanvasInterval) {
+          cancelAnimationFrame(recordingCanvasInterval);
+        }
+        
+        // Save all video chunks before quitting
+        await saveAllVideoChunks(testId);
+        
+        // Stop video recording
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        
+        // Stop canvas stream
+        if (recordingCanvasStream) {
+          recordingCanvasStream.getTracks().forEach(track => track.stop());
+        }
+        
+        // Stop video stream
+        if (videoStream) {
+          videoStream.getTracks().forEach(track => track.stop());
+        }
+        
+        // Log quit event
+        await fetch('/proctor/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            test_id: testId, 
+            event_type: 'QUIT' 
+          })
+        }).catch(err => console.error('Error logging quit event:', err));
+        
+        // Submit current answers (if any)
+        await submitAssessment();
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Video recording and face detection setup
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let chunkIndex = 0;
+    let videoStream = null;
+    let recordingCanvasStream = null;
+    let recordingCanvasInterval = null;
+    let faceDetectionModelsLoaded = false;
+    let warningCount = 0;
+    const MAX_WARNINGS = 2;
+    let faceDetectionInterval = null;
+    let lastViolationTime = 0;
+    const VIOLATION_DEBOUNCE_MS = 3000; // Don't trigger violations more than once every 3 seconds
+
+    async function startVideoRecording(testId) {
+      const videoStatusEl = document.getElementById('videoStatus');
+      const videoPreview = document.getElementById('videoPreview');
+      
+      try {
+        // Request camera access (video only, no audio)
+        videoStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            width: 640, 
+            height: 480,
+            facingMode: 'user'
+          }, 
+          audio: false 
+        });
+        
+        // Set up video preview
+        videoPreview.srcObject = videoStream;
+        
+        // Wait for video to start playing
+        videoPreview.onloadedmetadata = function() {
+          videoPreview.play().then(() => {
+            // Video is playing successfully
+            videoStatusEl.textContent = '✅ Camera active';
+            videoStatusEl.style.color = '#0f9d58';
+          }).catch(err => {
+            console.error('Error playing video:', err);
+            videoStatusEl.textContent = '⚠️ Camera connected';
+            videoStatusEl.style.color = '#e67e22';
+          });
+        };
+        
+        // Set up canvas for face detection
+        const canvas = document.getElementById('faceCanvas');
+        const video = videoPreview;
+        
+        // Start face detection using Python backend (wait for video to be ready)
+        faceDetectionModelsLoaded = true;
+        
+        // Wait for video to be ready before starting face detection
+        function waitForVideoReady() {
+          if (video.videoWidth > 0 && video.videoHeight > 0) {
+            console.log('Video ready, starting face detection');
+            startFaceDetection(video, canvas, testId);
+          } else {
+            console.log('Waiting for video to be ready...');
+            setTimeout(waitForVideoReady, 100);
+          }
+        }
+        waitForVideoReady();
+        
+        // Set up canvas for recording with overlay
+        const recordingCanvas = document.getElementById('recordingCanvas');
+        const recordingVideo = videoPreview;
+        
+        // Wait for video to be ready before setting up recording canvas
+        function waitForVideoForRecording() {
+          if (recordingVideo.videoWidth > 0 && recordingVideo.videoHeight > 0) {
+            console.log('Video ready, setting up recording canvas with overlay');
+            setupRecordingCanvas(recordingVideo, recordingCanvas, testId);
+          } else {
+            setTimeout(waitForVideoForRecording, 100);
+          }
+        }
+        waitForVideoForRecording();
+        
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        videoStatusEl.textContent = '❌ Camera access failed';
+        videoStatusEl.style.color = '#d93025';
+      }
+    }
+
+    function setupRecordingCanvas(videoElement, canvas, testId) {
+      // Set canvas size to match video
+      canvas.width = videoElement.videoWidth;
+      canvas.height = videoElement.videoHeight;
+      
+      const ctx = canvas.getContext('2d');
+      let animationFrameId = null;
+      
+      // Function to draw video frame with overlay
+      function drawFrameWithOverlay() {
+        if (videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+          animationFrameId = requestAnimationFrame(drawFrameWithOverlay);
+          return;
+        }
+        
+        // Draw video frame (mirrored like preview)
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoElement, -canvas.width, 0, canvas.width, canvas.height);
+        ctx.restore();
+        
+        // Draw overlay information in top right corner
+        const overlayX = canvas.width - 160;
+        const overlayY = 8;
+        const overlayWidth = 150;
+        const overlayHeight = 100;
+        
+        // Draw semi-transparent background with rounded corners
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        ctx.beginPath();
+        ctx.moveTo(overlayX + 8, overlayY);
+        ctx.lineTo(overlayX + overlayWidth - 8, overlayY);
+        ctx.quadraticCurveTo(overlayX + overlayWidth, overlayY, overlayX + overlayWidth, overlayY + 8);
+        ctx.lineTo(overlayX + overlayWidth, overlayY + overlayHeight - 8);
+        ctx.quadraticCurveTo(overlayX + overlayWidth, overlayY + overlayHeight, overlayX + overlayWidth - 8, overlayY + overlayHeight);
+        ctx.lineTo(overlayX + 8, overlayY + overlayHeight);
+        ctx.quadraticCurveTo(overlayX, overlayY + overlayHeight, overlayX, overlayY + overlayHeight - 8);
+        ctx.lineTo(overlayX, overlayY + 8);
+        ctx.quadraticCurveTo(overlayX, overlayY, overlayX + 8, overlayY);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Get current overlay values
+        const timerEl = document.getElementById('overlayTimer');
+        const faceCountEl = document.getElementById('overlayFaceCount');
+        const movementEl = document.getElementById('overlayMovement');
+        const warningCountEl = document.getElementById('overlayWarningCount');
+        const warningRow = document.getElementById('overlayWarningRow');
+        
+        const timerText = timerEl ? timerEl.textContent : '00:00';
+        const faceCountText = faceCountEl ? faceCountEl.textContent : '0';
+        const movementText = movementEl ? movementEl.textContent : 'Stable';
+        const warningText = warningCountEl ? warningCountEl.textContent : '0';
+        const hasWarnings = warningRow && warningRow.style.display !== 'none';
+        
+        // Helper to get color from element
+        function getElementColor(el, defaultColor) {
+          if (!el) return defaultColor;
+          const computed = window.getComputedStyle(el);
+          const color = computed.color;
+          // Convert rgb/rgba to hex if needed, or return as-is
+          return color || defaultColor;
+        }
+        
+        // Set font
+        ctx.font = 'bold 11px Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        
+        let yPos = overlayY + 20;
+        const lineHeight = 18;
+        
+        // Draw Timer
+        ctx.fillStyle = '#64b5f6';
+        ctx.fillText('⏱️ Timer:', overlayX + 8, yPos);
+        ctx.fillStyle = getElementColor(timerEl, '#ffffff');
+        ctx.fillText(timerText, overlayX + 80, yPos);
+        yPos += lineHeight;
+        
+        // Draw Heads
+        ctx.fillStyle = '#64b5f6';
+        ctx.fillText('👤 Heads:', overlayX + 8, yPos);
+        ctx.fillStyle = getElementColor(faceCountEl, '#4caf50');
+        ctx.fillText(faceCountText, overlayX + 80, yPos);
+        yPos += lineHeight;
+        
+        // Draw Movement
+        ctx.fillStyle = '#64b5f6';
+        ctx.fillText('📊 Movement:', overlayX + 8, yPos);
+        ctx.fillStyle = getElementColor(movementEl, '#4caf50');
+        ctx.fillText(movementText, overlayX + 80, yPos);
+        yPos += lineHeight;
+        
+        // Draw Warnings if present
+        if (hasWarnings && parseInt(warningText) > 0) {
+          yPos += 4;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.beginPath();
+          ctx.moveTo(overlayX + 8, yPos);
+          ctx.lineTo(overlayX + overlayWidth - 8, yPos);
+          ctx.stroke();
+          yPos += 8;
+          
+          ctx.fillStyle = '#ff9800';
+          ctx.fillText('⚠️ Warnings:', overlayX + 8, yPos);
+          ctx.fillStyle = getElementColor(warningCountEl, '#ff9800');
+          ctx.fillText(warningText, overlayX + 80, yPos);
+        }
+        
+        animationFrameId = requestAnimationFrame(drawFrameWithOverlay);
+      }
+      
+      // Start drawing loop
+      drawFrameWithOverlay();
+      recordingCanvasInterval = animationFrameId;
+      
+      // Get stream from canvas
+      recordingCanvasStream = canvas.captureStream(30); // 30 FPS
+      
+      // Set up video recording with canvas stream (includes overlay)
+      try {
+        if (MediaRecorder.isTypeSupported('video/webm')) {
+          mediaRecorder = new MediaRecorder(recordingCanvasStream, { mimeType: 'video/webm' });
+        } else {
+          mediaRecorder = new MediaRecorder(recordingCanvasStream);
+        }
+        
+        mediaRecorder.ondataavailable = function(event) {
+          if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+            // Send chunk to server every 30 seconds
+            if (recordedChunks.length >= 2) {
+              sendVideoChunk(testId, chunkIndex);
+              chunkIndex++;
+              recordedChunks = [];
+            }
+          }
+        };
+        
+        mediaRecorder.start(30000); // Record 30-second chunks
+        console.log('Recording started with overlay on canvas');
+      } catch (recorderError) {
+        console.warn('Video recording not available:', recorderError);
+        // Fallback: try recording without overlay
+        try {
+          if (MediaRecorder.isTypeSupported('video/webm')) {
+            mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' });
+          } else {
+            mediaRecorder = new MediaRecorder(videoStream);
+          }
+          mediaRecorder.ondataavailable = function(event) {
+            if (event.data.size > 0) {
+              recordedChunks.push(event.data);
+              if (recordedChunks.length >= 2) {
+                sendVideoChunk(testId, chunkIndex);
+                chunkIndex++;
+                recordedChunks = [];
+              }
+            }
+          };
+          mediaRecorder.start(30000);
+        } catch (fallbackError) {
+          console.error('Fallback recording also failed:', fallbackError);
+        }
+      }
+    }
+
+    async function startFaceDetection(video, canvas, testId) {
+      // Initialize movement tracking
+      let movementHistory = [];
+      const MOVEMENT_WINDOW_MS = 2000; // Track movement over 2 seconds
+      
+      const detectFace = async () => {
+        if (!video.videoWidth) return;
+        
+        try {
+          // Update canvas size to match video
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          
+          // Draw video frame to canvas
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          
+          // Convert canvas to base64 image
+          const imageData = canvas.toDataURL('image/jpeg', 0.8);
+          
+          // Send image to Python backend for face detection
+          const response = await fetch('/proctor/detect_face', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              test_id: testId,
+              image: imageData
+            })
+          });
+          
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('Face detection request failed:', response.status, errorText);
+            // Update UI to show error
+            const faceCountEl = document.getElementById('faceCount');
+            if (faceCountEl) {
+              faceCountEl.textContent = 'Error';
+              faceCountEl.style.color = '#d93025';
+            }
+            return;
+          }
+          
+          const result = await response.json();
+          
+          if (result.error) {
+            console.error('Face detection error:', result.error);
+            // Update UI to show error
+            const faceCountEl = document.getElementById('faceCount');
+            if (faceCountEl) {
+              faceCountEl.textContent = 'Error';
+              faceCountEl.style.color = '#d93025';
+            }
+            return;
+          }
+          
+          console.log('Face detection result:', result); // Debug log
+          
+          const faceCount = result.face_count || 0;
+          const faces = result.faces || [];
+          const imageWidth = result.image_width || canvas.width;
+          const imageHeight = result.image_height || canvas.height;
+          
+          // Update face count display
+          const faceCountEl = document.getElementById('faceCount');
+          const overlayFaceCountEl = document.getElementById('overlayFaceCount');
+          if (faceCountEl) {
+            faceCountEl.textContent = faceCount;
+            if (faceCount === 0) {
+              faceCountEl.style.color = '#d93025';
+            } else if (faceCount === 1) {
+              faceCountEl.style.color = '#0f9d58';
+            } else {
+              faceCountEl.style.color = '#e67e22';
+            }
+          }
+          // Update overlay face count
+          if (overlayFaceCountEl) {
+            overlayFaceCountEl.textContent = faceCount;
+            if (faceCount === 0) {
+              overlayFaceCountEl.style.color = '#f44336';
+            } else if (faceCount === 1) {
+              overlayFaceCountEl.style.color = '#4caf50';
+            } else {
+              overlayFaceCountEl.style.color = '#ff9800';
+            }
+          }
+          
+          if (faceCount === 0) {
+            // No face detected - out of frame
+            const movementStatusEl = document.getElementById('movementStatus');
+            const overlayMovementEl = document.getElementById('overlayMovement');
+            if (movementStatusEl) {
+              movementStatusEl.textContent = 'No Face';
+              movementStatusEl.style.color = '#d93025';
+            }
+            if (overlayMovementEl) {
+              overlayMovementEl.textContent = 'No Face';
+              overlayMovementEl.style.color = '#f44336';
+            }
+            handleFaceViolation('Face not detected. Please keep your face visible in the camera.', testId);
+            return;
+          }
+          
+          // Check for multiple faces (talking with others)
+          if (faceCount > 1) {
+            const movementStatusEl = document.getElementById('movementStatus');
+            const overlayMovementEl = document.getElementById('overlayMovement');
+            if (movementStatusEl) {
+              movementStatusEl.textContent = 'Multiple Faces';
+              movementStatusEl.style.color = '#e67e22';
+            }
+            if (overlayMovementEl) {
+              overlayMovementEl.textContent = 'Multiple Faces';
+              overlayMovementEl.style.color = '#ff9800';
+            }
+            handleFaceViolation(`Multiple faces detected (${faceCount}). Please ensure you are alone during the assessment.`, testId);
+            return;
+          }
+          
+          // Get the first (and only) face
+          const face = faces[0];
+          const faceX = face.x;
+          const faceY = face.y;
+          const faceWidth = face.width;
+          const faceHeight = face.height;
+          
+          // Calculate face position
+          const currentX = face.center_x || (faceX + faceWidth / 2);
+          const currentY = face.center_y || (faceY + faceHeight / 2);
+          const currentTime = Date.now();
+          
+          // Track movement
+          let movementLevel = 'Stable';
+          let movementDetected = false;
+          
+          // Track face position for movement detection
+          if (!window.lastFacePosition) {
+            window.lastFacePosition = {
+              x: currentX,
+              y: currentY,
+              timestamp: currentTime
+            };
+          } else {
+            const timeDiff = currentTime - window.lastFacePosition.timestamp;
+            
+            // Check for significant head movement (more than 30% of frame width in less than 1 second)
+            const movementX = Math.abs(currentX - window.lastFacePosition.x) / canvas.width;
+            const movementY = Math.abs(currentY - window.lastFacePosition.y) / canvas.height;
+            const maxMovement = Math.max(movementX, movementY);
+            
+            // Store movement data
+            movementHistory.push({
+              time: currentTime,
+              movement: maxMovement
+            });
+            
+            // Remove old movement data (older than MOVEMENT_WINDOW_MS)
+            movementHistory = movementHistory.filter(m => currentTime - m.time < MOVEMENT_WINDOW_MS);
+            
+            // Calculate average movement
+            const avgMovement = movementHistory.length > 0 
+              ? movementHistory.reduce((sum, m) => sum + m.movement, 0) / movementHistory.length 
+              : 0;
+            
+            // Determine movement level
+            if (timeDiff < 1000 && maxMovement > 0.3) {
+              movementDetected = true;
+              movementLevel = 'Excessive';
+            } else if (avgMovement > 0.15) {
+              movementLevel = 'Moderate';
+            } else if (avgMovement > 0.05) {
+              movementLevel = 'Slight';
+            } else {
+              movementLevel = 'Stable';
+            }
+            
+            if (movementDetected) {
+              handleFaceViolation('Excessive head movement detected. Please remain still during the assessment.', testId);
+              // Do not return, continue to check other violations
+            }
+            
+            // Update last position
+            window.lastFacePosition = {
+              x: currentX,
+              y: currentY,
+              width: faceWidth,
+              height: faceHeight,
+              timestamp: currentTime
+            };
+          }
+          
+          // Update movement status display
+          const movementStatusEl = document.getElementById('movementStatus');
+          const overlayMovementEl = document.getElementById('overlayMovement');
+          if (movementStatusEl) {
+            movementStatusEl.textContent = movementLevel;
+            if (movementLevel === 'Stable') {
+              movementStatusEl.style.color = '#0f9d58';
+            } else if (movementLevel === 'Slight') {
+              movementStatusEl.style.color = '#0f7bda';
+            } else if (movementLevel === 'Moderate') {
+              movementStatusEl.style.color = '#e67e22';
+            } else {
+              movementStatusEl.style.color = '#d93025';
+            }
+          }
+          // Update overlay movement status
+          if (overlayMovementEl) {
+            overlayMovementEl.textContent = movementLevel;
+            if (movementLevel === 'Stable') {
+              overlayMovementEl.style.color = '#4caf50';
+            } else if (movementLevel === 'Slight') {
+              overlayMovementEl.style.color = '#2196f3';
+            } else if (movementLevel === 'Moderate') {
+              overlayMovementEl.style.color = '#ff9800';
+            } else {
+              overlayMovementEl.style.color = '#f44336';
+            }
+          }
+          
+          // Check if face is centered (within 40% of center)
+          const centerX = canvas.width / 2;
+          const centerY = canvas.height / 2;
+          const offsetX = Math.abs(currentX - centerX) / canvas.width;
+          const offsetY = Math.abs(currentY - centerY) / canvas.height;
+          
+          // Check face size (too small = too far, too large = too close)
+          const faceArea = (faceWidth * faceHeight) / (canvas.width * canvas.height);
+          
+          // Violation conditions:
+          // 1. Face too far from center (looking away)
+          if (offsetX > 0.4 || offsetY > 0.4) {
+            handleFaceViolation('Please keep your face centered in the camera frame.', testId);
+            return;
+          }
+          
+          // 2. Face too small (moved away) or too large (too close)
+          if (faceArea < 0.05 || faceArea > 0.4) {
+            handleFaceViolation('Please maintain proper distance from the camera.', testId);
+            return;
+          }
+          
+          // Face is good - hide warning if face is back to normal
+          if (warningCount > 0 && offsetX < 0.3 && offsetY < 0.3 && faceArea > 0.08 && faceArea < 0.3) {
+            // Face is back to normal position
+          }
+        } catch (error) {
+          console.error('Face detection error:', error);
+        }
+      };
+      
+      // Run face detection every 2 seconds
+      console.log('Starting face detection interval for test:', testId);
+      faceDetectionInterval = setInterval(detectFace, 2000);
+      // Initial detection after a short delay to ensure video is ready
+      setTimeout(() => {
+        console.log('Running initial face detection');
+        detectFace();
+      }, 1000);
+    }
+
+    function handleFaceViolation(message, testId) {
+      // Debounce: Don't trigger violations too frequently
+      const now = Date.now();
+      if (now - lastViolationTime < VIOLATION_DEBOUNCE_MS) {
+        return; // Skip this violation, too soon after last one
+      }
+      lastViolationTime = now;
+      
+      // Show warning banner
+      const warningBanner = document.getElementById('warningBanner');
+      const warningText = document.getElementById('warningText');
+      const warningCountEl = document.getElementById('warningCount');
+      
+      if (warningText) {
+        warningText.textContent = message;
+      }
+      if (warningBanner) {
+        warningBanner.style.display = 'block';
+      }
+      
+      // Log violation to server and check response
+      fetch('/proctor/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          test_id: testId, 
+          event_type: 'FACE_VIOLATION' 
+        })
+      })
+      .then(r => r.json())
+      .then(res => {
+        // Update warning count from server response
+        const warningsUsed = res.warnings_used || 0;
+        if (warningCountEl) {
+          warningCountEl.textContent = warningsUsed;
+        }
+        
+        // Update overlay warning count
+        const overlayWarningCountEl = document.getElementById('overlayWarningCount');
+        const overlayWarningRow = document.getElementById('overlayWarningRow');
+        if (overlayWarningCountEl) {
+          overlayWarningCountEl.textContent = warningsUsed;
+          if (warningsUsed > 0) {
+            overlayWarningRow.style.display = 'flex';
+            overlayWarningCountEl.style.color = warningsUsed >= 2 ? '#f44336' : '#ff9800';
+          } else {
+            overlayWarningRow.style.display = 'none';
+          }
+        }
+        
+        // Check server response for action
+        if (res.action === "WARN") {
+          // Show warning, test continues
+          console.log('Face violation warning:', warningsUsed);
+        } else if (res.action === "TERMINATE") {
+          // Server says terminate - stop face detection immediately
+          if (faceDetectionInterval) {
+            clearInterval(faceDetectionInterval);
+            faceDetectionInterval = null;
+          }
+          terminateTest(testId, 'Multiple face detection violations detected. Test terminated.');
+        }
+      })
+      .catch(err => {
+        console.error('Error logging violation:', err);
+        // Fallback: increment local count
+        warningCount++;
+        if (warningCountEl) {
+          warningCountEl.textContent = warningCount;
+        }
+        // Update overlay warning count
+        const overlayWarningCountEl = document.getElementById('overlayWarningCount');
+        const overlayWarningRow = document.getElementById('overlayWarningRow');
+        if (overlayWarningCountEl) {
+          overlayWarningCountEl.textContent = warningCount;
+          if (warningCount > 0) {
+            overlayWarningRow.style.display = 'flex';
+            overlayWarningCountEl.style.color = warningCount >= 2 ? '#f44336' : '#ff9800';
+          } else {
+            overlayWarningRow.style.display = 'none';
+          }
+        }
+        if (warningCount >= MAX_WARNINGS) {
+          // Stop face detection
+          if (faceDetectionInterval) {
+            clearInterval(faceDetectionInterval);
+            faceDetectionInterval = null;
+          }
+          terminateTest(testId, 'Multiple face detection violations detected.');
+        }
+      });
+    }
+
+    async function terminateTest(testId, reason) {
+      // Stop face detection
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+      }
+      
+      // Stop recording canvas loop
+      if (recordingCanvasInterval) {
+        cancelAnimationFrame(recordingCanvasInterval);
+      }
+      
+      // Save all video chunks before terminating
+      await saveAllVideoChunks(testId);
+      
+      // Stop video recording
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      
+      // Stop canvas stream
+      if (recordingCanvasStream) {
+        recordingCanvasStream.getTracks().forEach(track => track.stop());
+      }
+      
+      // Stop video stream
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+      }
+      
+      // Show termination message
+      document.getElementById('warningBanner').style.display = 'none';
+      document.getElementById('terminationBanner').style.display = 'block';
+      
+      // Log termination
+      await fetch('/proctor/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          test_id: testId, 
+          event_type: 'TERMINATED' 
+        })
+      }).catch(err => console.error('Error logging termination:', err));
+      
+      // Send current answers along with termination request
+      const answersToSend = {};
+      questions.forEach(q => {
+        const answer = answers[q.test_question_id] || '';
+        answersToSend[`q_${q.test_question_id}`] = answer;
+      });
+      
+      // Update test status to TERMINATED and save answers
+      await fetch('/assessment/terminate/' + testId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers: answersToSend })
+      }).catch(err => console.error('Error terminating test:', err));
+      
+      // Auto-submit after saving everything (3 seconds delay to ensure all data is saved)
+      setTimeout(async () => {
+        await submitAssessment();
+      }, 3000);
+    }
+
+    function sendVideoChunk(testId, chunkIndex) {
+      if (recordedChunks.length === 0) return;
+      
+      const blob = new Blob(recordedChunks, { type: 'video/webm' });
+      const formData = new FormData();
+      formData.append('test_id', testId);
+      formData.append('chunk_index', chunkIndex);
+      formData.append('video_chunk', blob);
+      
+      fetch('/proctor/video_chunk', {
+        method: 'POST',
+        body: formData
+      }).catch(err => console.error('Error sending video chunk:', err));
+    }
+
+    async function saveAllVideoChunks(testId) {
+      // Save any remaining video chunks before quitting/submitting
+      if (recordedChunks.length > 0) {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const formData = new FormData();
+        formData.append('test_id', testId);
+        formData.append('chunk_index', chunkIndex);
+        formData.append('video_chunk', blob);
+        
+        try {
+          await fetch('/proctor/video_chunk', {
+            method: 'POST',
+            body: formData
+          });
+          recordedChunks = [];
+        } catch (err) {
+          console.error('Error saving final video chunk:', err);
+        }
+      }
+      
+      // If mediaRecorder is still recording, stop it and save final chunk
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        return new Promise((resolve) => {
+          mediaRecorder.onstop = async () => {
+            if (recordedChunks.length > 0) {
+              const blob = new Blob(recordedChunks, { type: 'video/webm' });
+              const formData = new FormData();
+              formData.append('test_id', testId);
+              formData.append('chunk_index', chunkIndex);
+              formData.append('video_chunk', blob);
+              
+              try {
+                await fetch('/proctor/video_chunk', {
+                  method: 'POST',
+                  body: formData
+                });
+                recordedChunks = [];
+              } catch (err) {
+                console.error('Error saving final video chunk:', err);
+              }
+            }
+            resolve();
+          };
+          mediaRecorder.stop();
+        });
+      }
+    }
+
+    // Save data before page unload
+    window.addEventListener('beforeunload', async function(e) {
+      // Save all video chunks
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        await saveAllVideoChunks({{ test_id }});
+      }
+      
+      // Save current answers to localStorage as backup
+      localStorage.setItem('assessment_answers_' + {{ test_id }}, JSON.stringify(answers));
+      
+      // Cleanup
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+      }
+      if (recordingCanvasInterval) {
+        cancelAnimationFrame(recordingCanvasInterval);
+      }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      if (recordingCanvasStream) {
+        recordingCanvasStream.getTracks().forEach(track => track.stop());
+      }
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+      }
+    });
+  </script>
+</body>
+</html>
+

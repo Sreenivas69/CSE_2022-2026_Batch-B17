@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Overview - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview" class="active">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <!-- Profile Completion Modal -->
+  {% if profile_incomplete %}
+  <div id="profileModal">
+    <div class="profile-modal-content">
+      <div class="profile-modal-header">
+        <div class="profile-modal-header-content">
+          <div class="profile-modal-icon">🎯</div>
+          <div>
+            <h3 class="profile-modal-title">Complete Your Profile</h3>
+            <p class="profile-modal-subtitle">Help us match you with the best opportunities</p>
+          </div>
+        </div>
+      </div>
+      <div class="profile-modal-body">
+        <p class="profile-modal-text">
+          Your profile is incomplete! To get the best job matches and improve your AI fit scores, please complete your profile by adding:
+        </p>
+        <ul class="profile-modal-list">
+          <li><strong>Domain:</strong> Your primary field or area of expertise</li>
+          <li><strong>Experience:</strong> Your professional background and years of experience</li>
+          <li><strong>Skills:</strong> Your technical and soft skills (comma-separated)</li>
+        </ul>
+        <div class="profile-modal-info-box">
+          <p class="profile-modal-info-text">
+            <strong>💡 Why complete your profile?</strong><br>
+            Employers use your profile information to find the right candidates. Our AI system uses your skills and experience to calculate job fit scores and match you with suitable positions.
+          </p>
+        </div>
+        <div class="profile-modal-actions">
+          <button onclick="closeProfileModal()" class="btn-secondary btn profile-modal-btn">
+            Maybe Later
+          </button>
+          <a href="/employee/profile" class="profile-modal-btn-primary">
+            Complete Profile Now →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function closeProfileModal() {
+      const modal = document.getElementById('profileModal');
+      if (modal) {
+        modal.classList.add('profile-modal-closing');
+        setTimeout(() => {
+          modal.style.display = 'none';
+        }, 300);
+      }
+      // Store in sessionStorage to not show again this session
+      sessionStorage.setItem('profileModalClosed', 'true');
+    }
+    
+    // Check if modal was already closed this session
+    if (sessionStorage.getItem('profileModalClosed') === 'true') {
+      const modal = document.getElementById('profileModal');
+      if (modal) {
+        modal.style.display = 'none';
+      }
+    }
+  </script>
+  {% endif %}
+
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "applied" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📊 Your Performance Overview</h3>
+        <small>Track your applications, test scores, and career progress in real-time.</small>
+      </div>
+
+      <!-- Statistics Cards -->
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">📝</span>Total Applications</h3>
+          <p class="metric-value">{{ "{:,}".format(total_apps) }}</p>
+          <p class="muted">Applications submitted across all jobs</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✅</span>Tests Completed</h3>
+          <p class="metric-value">{{ "{:,}".format(completed_tests) }}</p>
+          <p class="muted">Proctored assessments finished</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Average Score</h3>
+          <p class="metric-value">{{ avg_score }}%</p>
+          <p class="muted">Across all completed tests</p>
+        </div>
+      </div>
+
+      <div class="grid four">
+        <div class="card">
+          <h3><span class="icon badge">🏆</span>Best Score</h3>
+          <p class="metric-value">{{ best_score }}%</p>
+          <p class="muted">Highest test performance achieved</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">⭐</span>Shortlisted</h3>
+          <p class="metric-value">{{ "{:,}".format(shortlisted) }}</p>
+          <p class="muted">Applications moved to next stage</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✅</span>Selected</h3>
+          <p class="metric-value">{{ "{:,}".format(selected) }}</p>
+          <p class="muted">Offers accepted</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">🤖</span>Avg AI Fit Score</h3>
+          <p class="metric-value">{{ avg_fit_score }}%</p>
+          <p class="muted">AI-calculated job match quality</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Summary -->
+      <div class="card" style="background: linear-gradient(135deg, #1d2a4a 0%, #0f7bda 100%); color: #fff;">
+        <h3 style="color: #fff; margin-top: 0;"><span class="icon badge" style="background: rgba(255,255,255,0.2); color: #fff;">📊</span>Performance Summary</h3>
+        <div class="grid three" style="margin-top: 16px;">
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Under Review</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">{{ "{:,}".format(under_review) }}</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Rejected</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">{{ "{:,}".format(rejected) }}</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Completion Rate</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">
+              {% if total_apps > 0 %}
+                {{ "{:.0f}".format((completed_tests / total_apps) * 100) }}%
+              {% else %}
+                0%
+              {% endif %}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Scores for Assessment Test-Assigned Applications -->
+      {% if recent_tests %}
+        <div class="card">
+          <h3><span class="icon badge">📊</span>Test Scores (Assessment Test Assigned)</h3>
+          <p class="muted">Your test scores for applications where assessment tests have been scheduled.</p>
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Test Score</th>
+              <th>Date Completed</th>
+            </tr>
+            {% for test in recent_tests %}
+              <tr>
+                <td><strong>{{ test.title }}</strong></td>
+                <td>
+                  {% if test.score is not none %}
+                    {% if test.score >= 80 %}
+                      <span class="pill pill-success">{{ test.score }}%</span>
+                    {% elif test.score >= 60 %}
+                      <span class="pill pill-warn">{{ test.score }}%</span>
+                    {% else %}
+                      <span class="pill pill-error">{{ test.score }}%</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">Pending</span>
+                  {% endif %}
+                </td>
+                <td>{{ test.created_at[:10] if test.created_at else 'N/A' }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+        </div>
+      {% endif %}
+
+      <!-- Upcoming Assessment Tests -->
+      {% if upcoming_interviews %}
+        <div class="card">
+          <div class="form-actions" style="justify-content: space-between;">
+            <h3><span class="icon badge">📋</span>Upcoming Assessment Tests</h3>
+            <a class="btn-secondary btn" href="/employee/interviews">View All</a>
+          </div>
+          <div style="margin-top: 16px;">
+            {% for interview in upcoming_interviews %}
+              <div style="border: 1px solid #e8eef8; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                  <div>
+                    <h4 style="margin: 0 0 8px 0;">{{ interview.title }}</h4>
+                    <p style="margin: 4px 0;"><strong>Company:</strong> {{ interview.company_name }}</p>
+                    {% if interview.interview_date %}
+                      {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+                      <p style="margin: 4px 0;"><strong>Date:</strong> {{ interview_dt[0] }}</p>
+                      <p style="margin: 4px 0;"><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+                    {% else %}
+                      <p style="margin: 4px 0;"><strong>Date:</strong> N/A</p>
+                      <p style="margin: 4px 0;"><strong>Time:</strong> N/A</p>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <a class="btn" href="/employee/interviews/{{ interview.token }}" style="padding: 8px 16px;">View Details</a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+

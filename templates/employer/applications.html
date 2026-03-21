@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Applications - Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications" class="active">📥 Applications</a>
+      <a href="/employer/questions">❓ Questions</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📥</span>All Applications</h3>
+        <p class="muted">View all candidate applications across all your job postings with scores, status, and AI fit analysis. AI fit scores are calculated automatically based on candidate skills and job requirements. Risk levels indicate profile-job match quality.</p>
+        {% if applications %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Candidate</th>
+              <th>Status</th>
+              <th>Test Score</th>
+              <th>AI Fit Score</th>
+              <th>Risk Level</th>
+              <th>Applied Date</th>
+              <th>Actions</th>
+            </tr>
+            {% for a in applications %}
+              <tr>
+                <td><strong>{{ a.job_title }}</strong></td>
+                <td>{{ a.candidate_name }}</td>
+                <td>
+                  {% if a.status == 'APPLIED' %}
+                    <span class="pill pill-info">Applied</span>
+                  {% elif a.status == 'UNDER_REVIEW' %}
+                    <span class="pill pill-warn">Under Review</span>
+                  {% elif a.status == 'SHORTLISTED' %}
+                    <span class="pill pill-success">Shortlisted</span>
+                  {% elif a.status == 'REJECTED' %}
+                    <span class="pill pill-error">Rejected</span>
+                  {% elif a.status == 'OFFER_SENT' %}
+                    <span class="pill pill-success">Offer Sent</span>
+                  {% elif a.status == 'SELECTED' %}
+                    <span class="pill pill-success">Selected</span>
+                  {% else %}
+                    <span class="pill pill-info">{{ a.status }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.score is not none %}
+                    {% if a.score >= 80 %}
+                      <span class="pill pill-success">{{ a.score }}%</span>
+                    {% elif a.score >= 60 %}
+                      <span class="pill pill-warn">{{ a.score }}%</span>
+                    {% else %}
+                      <span class="pill pill-error">{{ a.score }}%</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.ai_fit_score is defined and a.ai_fit_score is not none and a.ai_fit_score != '' %}
+                    <div style="display: flex; flex-direction: column; align-items: flex-start;">
+                      {% if a.ai_fit_score >= 80 %}
+                        <span class="pill pill-success" style="font-weight: bold; font-size: 14px;">🤖 {{ a.ai_fit_score }}%</span>
+                      {% elif a.ai_fit_score >= 60 %}
+                        <span class="pill pill-warn" style="font-weight: bold; font-size: 14px;">🤖 {{ a.ai_fit_score }}%</span>
+                      {% else %}
+                        <span class="pill pill-error" style="font-weight: bold; font-size: 14px;">🤖 {{ a.ai_fit_score }}%</span>
+                      {% endif %}
+                      {% if a.ai_summary and a.ai_summary != '' %}
+                        <small class="muted" style="margin-top: 4px; font-size: 11px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ a.ai_summary }}">{{ a.ai_summary[:50] }}{% if a.ai_summary|length > 50 %}...{% endif %}</small>
+                      {% endif %}
+                    </div>
+                  {% else %}
+                    <span class="muted">Not calculated</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.proctoring_risk and a.proctoring_risk != '' %}
+                    {% if a.proctoring_risk == 'HIGH' %}
+                      <span class="pill pill-error" style="font-weight: bold;">🔴 High</span>
+                    {% elif a.proctoring_risk == 'MEDIUM' %}
+                      <span class="pill pill-warn" style="font-weight: bold;">🟡 Medium</span>
+                    {% else %}
+                      <span class="pill pill-success" style="font-weight: bold;">🟢 Low</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">Not calculated</span>
+                  {% endif %}
+                </td>
+                <td>{{ a.applied_at[:10] if a.applied_at else 'N/A' }}</td>
+                <td>
+                  <a class="btn-secondary btn" href="/employer/applications/{{ a.id }}" style="padding: 6px 12px; font-size: 12px;">View Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No applications received yet. Applications will appear here once candidates start applying to your jobs.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

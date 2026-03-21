@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test Your Equipment - Assessment Test</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🎥</span>Test Your Equipment</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">🎥 Test Your Video and Microphone</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Equipment Testing</h3>
+        <p class="muted">Please test your video and microphone before proceeding to the assessment test. This ensures everything is working properly.</p>
+        
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <h4 style="margin-top: 0;">📹 Video Preview</h4>
+            <video id="videoPreview" autoplay playsinline style="width: 100%; max-width: 400px; border: 2px solid #0f9d58; border-radius: 8px; background: #000;"></video>
+            <canvas id="faceCanvas" style="display: none;"></canvas>
+            <p id="videoStatus" class="muted" style="margin-top: 8px;">Click "Start Test" to enable camera</p>
+            
+            <!-- Face Detection Info -->
+            <div id="faceDetectionInfo" style="margin-top: 12px; padding: 10px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e0e0e0; display: none;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 11px; color: #666; font-weight: 600;">👤 Faces Detected:</span>
+                <span id="faceCount" style="font-size: 12px; font-weight: bold; color: #0f9d58;">0</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 11px; color: #666; font-weight: 600;">😴 Fatigue Score:</span>
+                <span id="fatigueScore" style="font-size: 12px; font-weight: bold; color: #0f9d58;">0</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; color: #666; font-weight: 600;">📊 Movement Status:</span>
+                <span id="movementStatus" style="font-size: 12px; font-weight: bold; color: #0f9d58;">Stable</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h4 style="margin-top: 0;">🎤 Microphone Test</h4>
+            <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+              <p style="margin: 0 0 8px 0;"><strong>Audio Level:</strong></p>
+              <div style="background: #fff; height: 20px; border: 1px solid #ddd; border-radius: 4px; overflow: hidden;">
+                <div id="audioLevel" style="background: #0f9d58; height: 100%; width: 0%; transition: width 0.1s;"></div>
+              </div>
+              <p id="audioStatus" class="muted" style="margin-top: 8px; font-size: 12px;">Speak into your microphone to test</p>
+            </div>
+            <div id="audioTestResult" style="display: none;">
+              <p id="audioTestMessage" style="margin: 8px 0;"></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="errorMessage" style="display: none; background: #ffebee; border-left: 4px solid #d93025; padding: 12px; border-radius: 8px; margin-top: 16px;">
+          <p style="margin: 0; color: #d93025;"><strong>⚠️ Error:</strong> <span id="errorText"></span></p>
+        </div>
+
+        <div class="form-actions" style="margin-top: 16px;">
+          <button id="startTestBtn" class="btn" style="background: #0f7bda;" onclick="startEquipmentTest()">
+            🎥 Start Equipment Test
+          </button>
+          <button id="stopTestBtn" class="btn" style="background: #666; display: none;" onclick="stopEquipmentTest()">
+            ⏹️ Stop Test
+          </button>
+          <button id="proceedBtn" class="btn" style="background: #0f9d58; display: none;" onclick="proceedToAssessment()">
+            ✅ Everything Works - Proceed to Assessment Test
+          </button>
+        </div>
+      </div>
+
+      <div class="card" style="background: #e3f2fd; border-left: 4px solid #0f7bda; margin-top: 16px;">
+        <h3 style="margin-top: 0;"><span class="icon badge">ℹ️</span>Testing Tips</h3>
+        <ul style="line-height: 1.8;">
+          <li>Make sure you grant camera and microphone permissions when prompted by your browser.</li>
+          <li>Check that your face is clearly visible and well-lit.</li>
+          <li>Speak clearly into your microphone to test audio levels.</li>
+          <li>Ensure you have a stable internet connection.</li>
+          <li>Close unnecessary applications that might use your camera or microphone.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let stream = null;
+    let audioContext = null;
+    let analyser = null;
+    let microphone = null;
+    let dataArray = null;
+    let animationFrameId = null;
+
+    let faceDetectionInterval = null;
+    let movementHistory = [];
+    const MOVEMENT_WINDOW_MS = 2000;
+
+    async function startEquipmentTest() {
+      try {
+        // Request camera and microphone access (video only, no audio for face detection)
+        stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            width: 640, 
+            height: 480,
+            facingMode: 'user'
+          }, 
+          audio: true 
+        });
+
+        // Set up video preview
+        const videoPreview = document.getElementById('videoPreview');
+        videoPreview.srcObject = stream;
+        document.getElementById('videoStatus').textContent = '✅ Camera is working';
+        document.getElementById('videoStatus').style.color = '#0f9d58';
+
+        // Set up audio analysis
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        microphone = audioContext.createMediaStreamSource(stream);
+        microphone.connect(analyser);
+        analyser.fftSize = 256;
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        // Start monitoring audio levels
+        monitorAudioLevels();
+
+        // Start face detection
+        startFaceDetection(videoPreview);
+
+        // Update UI
+        document.getElementById('startTestBtn').style.display = 'none';
+        document.getElementById('stopTestBtn').style.display = 'inline-block';
+        document.getElementById('proceedBtn').style.display = 'inline-block';
+        document.getElementById('errorMessage').style.display = 'none';
+        document.getElementById('faceDetectionInfo').style.display = 'block';
+
+      } catch (error) {
+        console.error('Error accessing media devices:', error);
+        let errorMessage = 'Unable to access camera or microphone. ';
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+          errorMessage += 'Please allow camera and microphone permissions and try again.';
+        } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+          errorMessage += 'No camera or microphone found. Please connect your devices and try again.';
+        } else {
+          errorMessage += error.message;
+        }
+        document.getElementById('errorText').textContent = errorMessage;
+        document.getElementById('errorMessage').style.display = 'block';
+      }
+    }
+
+    async function startFaceDetection(video) {
+      const canvas = document.getElementById('faceCanvas');
+      
+      const detectFace = async () => {
+        if (!video.videoWidth || !video.videoHeight) {
+          return;
+        }
+        
+        try {
+          // Update canvas size to match video
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          
+          // Draw video frame to canvas
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          
+          // Convert canvas to base64 image
+          const imageData = canvas.toDataURL('image/jpeg', 0.8);
+          
+          // Send image to Python backend for face detection
+          // Use a dummy test_id for equipment testing (or get from interview if available)
+          const testId = 0; // Equipment test doesn't have a test_id yet
+          
+          const response = await fetch('/proctor/detect_face', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              test_id: testId,
+              image: imageData
+            })
+          });
+          
+          if (!response.ok) {
+            console.error('Face detection request failed');
+            return;
+          }
+          
+          const result = await response.json();
+          
+          if (result.error) {
+            console.error('Face detection error:', result.error);
+            return;
+          }
+          
+          const faceCount = result.face_count || 0;
+          const faces = result.faces || [];
+          
+          // Update face count display
+          const faceCountEl = document.getElementById('faceCount');
+          if (faceCountEl) {
+            faceCountEl.textContent = faceCount;
+            if (faceCount === 0) {
+              faceCountEl.style.color = '#d93025';
+            } else if (faceCount === 1) {
+              faceCountEl.style.color = '#0f9d58';
+            } else {
+              faceCountEl.style.color = '#e67e22';
+            }
+          }
+          
+          // Track movement if face detected
+          if (faceCount === 1 && faces.length > 0) {
+            const face = faces[0];
+            const currentX = face.center_x || (face.x + face.width / 2);
+            const currentY = face.center_y || (face.y + face.height / 2);
+            const currentTime = Date.now();
+            
+            let movementLevel = 'Stable';
+            
+            if (!window.lastFacePosition) {
+              window.lastFacePosition = {
+                x: currentX,
+                y: currentY,
+                width: face.width,
+                height: face.height,
+                timestamp: currentTime
+              };
+            } else {
+              const timeDiff = currentTime - window.lastFacePosition.timestamp;
+              
+              // Check for significant head movement
+              const movementX = Math.abs(currentX - window.lastFacePosition.x) / canvas.width;
+              const movementY = Math.abs(currentY - window.lastFacePosition.y) / canvas.height;
+              const movementW = Math.abs(face.width - window.lastFacePosition.width) / canvas.width;
+              const movementH = Math.abs(face.height - window.lastFacePosition.height) / canvas.height;
+              const maxMovement = Math.max(movementX, movementY, movementW, movementH);
+              
+              // Store movement data
+              movementHistory.push({
+                time: currentTime,
+                movement: maxMovement
+              });
+              
+              // Remove old movement data
+              movementHistory = movementHistory.filter(m => currentTime - m.time < MOVEMENT_WINDOW_MS);
+              
+              // Calculate average movement
+              const avgMovement = movementHistory.length > 0 
+                ? movementHistory.reduce((sum, m) => sum + m.movement, 0) / movementHistory.length 
+                : 0;
+              
+              // Determine movement level
+              if (timeDiff < 1000 && maxMovement > 0.3) {
+                movementLevel = 'Excessive';
+              } else if (avgMovement > 0.15) {
+                movementLevel = 'Moderate';
+              } else if (avgMovement > 0.05) {
+                movementLevel = 'Slight';
+              } else {
+                movementLevel = 'Stable';
+              }
+              
+              // Update last position
+              window.lastFacePosition = {
+                x: currentX,
+                y: currentY,
+                width: face.width,
+                height: face.height,
+                timestamp: currentTime
+              };
+            }
+            
+            // Update movement status display
+            const movementStatusEl = document.getElementById('movementStatus');
+            if (movementStatusEl) {
+              movementStatusEl.textContent = movementLevel;
+              if (movementLevel === 'Stable') {
+                movementStatusEl.style.color = '#0f9d58';
+              } else if (movementLevel === 'Slight') {
+                movementStatusEl.style.color = '#0f7bda';
+              } else if (movementLevel === 'Moderate') {
+                movementStatusEl.style.color = '#e67e22';
+              } else {
+                movementStatusEl.style.color = '#d93025';
+              }
+            }
+          } else if (faceCount === 0) {
+            // No face detected
+            const movementStatusEl = document.getElementById('movementStatus');
+            if (movementStatusEl) {
+              movementStatusEl.textContent = 'No Face';
+              movementStatusEl.style.color = '#d93025';
+            }
+          } else if (faceCount > 1) {
+            // Multiple faces
+            const movementStatusEl = document.getElementById('movementStatus');
+            if (movementStatusEl) {
+              movementStatusEl.textContent = 'Multiple Faces';
+              movementStatusEl.style.color = '#e67e22';
+            }
+          }
+          
+          // Update movement status based on backend detection
+          if (movementDetected) {
+            const movementStatusEl = document.getElementById('movementStatus');
+            if (movementStatusEl && faceCount > 1) {
+              movementStatusEl.textContent = 'Multiple Faces Detected';
+              movementStatusEl.style.color = '#e67e22';
+            }
+          }
+        } catch (error) {
+          console.error('Face detection error:', error);
+        }
+      };
+      
+      // Run face detection every 2 seconds
+      faceDetectionInterval = setInterval(detectFace, 2000);
+      // Initial detection after a short delay
+      setTimeout(() => {
+        detectFace();
+      }, 1000);
+    }
+
+    function monitorAudioLevels() {
+      if (!analyser) return;
+
+      function updateLevels() {
+        analyser.getByteFrequencyData(dataArray);
+        const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+        const level = Math.min(100, (average / 255) * 100);
+
+        document.getElementById('audioLevel').style.width = level + '%';
+        
+        if (level > 10) {
+          document.getElementById('audioStatus').textContent = '✅ Microphone is working - Audio detected';
+          document.getElementById('audioStatus').style.color = '#0f9d58';
+        } else {
+          document.getElementById('audioStatus').textContent = 'Speak into your microphone to test';
+          document.getElementById('audioStatus').style.color = '#666';
+        }
+
+        animationFrameId = requestAnimationFrame(updateLevels);
+      }
+
+      updateLevels();
+    }
+
+    function stopEquipmentTest() {
+      // Stop face detection
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+        faceDetectionInterval = null;
+      }
+      
+      // Reset face detection info
+      document.getElementById('faceDetectionInfo').style.display = 'none';
+      document.getElementById('faceCount').textContent = '0';
+      document.getElementById('movementStatus').textContent = 'Stable';
+      movementHistory = [];
+      window.lastFacePosition = null;
+      
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+
+      document.getElementById('videoPreview').srcObject = null;
+      document.getElementById('videoStatus').textContent = 'Click "Start Test" to enable camera';
+      document.getElementById('videoStatus').style.color = '#666';
+      document.getElementById('audioLevel').style.width = '0%';
+      document.getElementById('audioStatus').textContent = 'Speak into your microphone to test';
+      document.getElementById('audioStatus').style.color = '#666';
+
+      document.getElementById('startTestBtn').style.display = 'inline-block';
+      document.getElementById('stopTestBtn').style.display = 'none';
+      document.getElementById('proceedBtn').style.display = 'none';
+    }
+
+    function proceedToAssessment() {
+      // Stop face detection
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+        faceDetectionInterval = null;
+      }
+      
+      // Stop the test stream
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+
+      // Redirect to start the assessment test
+      window.location.href = '/assessment/start/{{ interview.token }}';
+    }
+
+    // Clean up on page unload
+    window.addEventListener('beforeunload', () => {
+      stopEquipmentTest();
+    });
+  </script>
+</body>
+</html>
+

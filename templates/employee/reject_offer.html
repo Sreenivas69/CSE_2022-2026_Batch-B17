@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Reject Offer - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications" class="active">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <h3><span class="icon badge">❌</span>Reject Job Offer</h3>
+        <p class="muted">Please provide a reason for rejecting this offer. The employer will be notified with your feedback.</p>
+        
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-top: 16px;">
+          <h4 style="margin-top: 0;">📋 Offer Details</h4>
+          <p><strong>Position:</strong> {{ application.title }}</p>
+          <p><strong>Company:</strong> {{ application.company_name }}</p>
+          <p><strong>Joining Date:</strong> {{ application.offer_joining_date or 'N/A' }}</p>
+          <p><strong>CTC (Cost to Company):</strong> {{ application.offer_ctc or 'N/A' }}</p>
+        </div>
+
+        <form method="post" style="margin-top: 24px;">
+          <div>
+            <label>Reason for Rejection <span style="color: #d93025;">*</span></label>
+            <textarea name="rejection_reason" rows="6" required placeholder="Please provide a reason for rejecting this offer. This feedback will be shared with the employer."></textarea>
+            <small class="muted">Your feedback helps employers improve their recruitment process.</small>
+          </div>
+
+          <div style="background: #fff3cd; border-left: 4px solid #e67e22; padding: 16px; border-radius: 8px; margin-top: 20px; margin-bottom: 20px;">
+            <p style="margin: 0; color: #856404;">
+              <strong>⚠️ Note:</strong> Once you reject this offer, the application status will be updated and the employer will be notified with your reason. You can still be considered for other positions.
+            </p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" style="background: #d93025;">
+              ❌ Submit Rejection
+            </button>
+            <a class="btn-secondary btn" href="/employee/applications">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

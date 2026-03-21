@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Admin Login</h2>
+    <div class="nav">
+      <a href="/">Home</a>
+      <a href="/login">All Roles</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card" style="max-width: 440px; margin: 0 auto;">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="flash-messages">
+              {% for message in messages %}
+                {% if "invalid" in message.lower() or "failed" in message.lower() or "error" in message.lower() %}
+                  <div class="flash flash-error">
+                    <span class="icon">⚠️</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% else %}
+                  <div class="flash flash-info">
+                    <span class="icon">ℹ️</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <h3><span class="icon badge">🛡️</span>Secure Access</h3>
+        <p class="muted">Admins manage approvals, fraud, and platform policies. Use strong credentials.</p>
+        <form method="post">
+          <label><span class="icon">🪪</span>Username</label>
+          <input name="username" required>
+          <label><span class="icon">🔒</span>Password</label>
+          <input type="password" name="password" required>
+          <div class="form-actions">
+            <button type="submit">Login</button>
+            <a class="btn-secondary btn" href="/">Cancel</a>
+          </div>
+        </form>
+        <div class="spacer"></div>
+        <p class="muted center">Need help? Contact another admin to reset access.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview" class="active">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/questions">❓ Questions</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "created" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📊 Your Recruitment Overview</h3>
+        <small>Monitor your job postings, candidate pipeline, and hiring metrics in real-time.</small>
+      </div>
+
+      <!-- Statistics Cards -->
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">💼</span>Total Jobs</h3>
+          <p class="metric-value">{{ "{:,}".format(total_jobs) }}</p>
+          <p class="muted">Active job postings</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📥</span>Total Applications</h3>
+          <p class="metric-value">{{ "{:,}".format(total_apps) }}</p>
+          <p class="muted">Candidates who applied</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✅</span>Tests Completed</h3>
+          <p class="metric-value">{{ "{:,}".format(completed_tests) }}</p>
+          <p class="muted">Assessments finished</p>
+        </div>
+      </div>
+
+      <div class="grid four">
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Average Score</h3>
+          <p class="metric-value">{{ avg_score }}%</p>
+          <p class="muted">Across all completed tests</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">⭐</span>Shortlisted</h3>
+          <p class="metric-value">{{ "{:,}".format(shortlisted) }}</p>
+          <p class="muted">Candidates moved forward</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✅</span>Selected</h3>
+          <p class="metric-value">{{ "{:,}".format(selected) }}</p>
+          <p class="muted">Offers accepted</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">🤖</span>Avg AI Fit Score</h3>
+          <p class="metric-value">{{ avg_fit_score }}%</p>
+          <p class="muted">AI-calculated match quality</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Summary -->
+      <div class="card" style="background: linear-gradient(135deg, #1d2a4a 0%, #0f7bda 100%); color: #fff;">
+        <h3 style="color: #fff; margin-top: 0;"><span class="icon badge" style="background: rgba(255,255,255,0.2); color: #fff;">📊</span>Pipeline Summary</h3>
+        <div class="grid three" style="margin-top: 16px;">
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Under Review</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">{{ "{:,}".format(under_review) }}</p>
+          </div>
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Completion Rate</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">
+              {% if total_apps > 0 %}
+                {{ "{:.0f}".format((completed_tests / total_apps) * 100) }}%
+              {% else %}
+                0%
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            <p style="margin: 0; color: rgba(255,255,255,0.8);">Success Rate</p>
+            <p class="metric-value" style="color: #fff; font-size: 28px;">
+              {% if total_apps > 0 %}
+                {{ "{:.0f}".format((shortlisted / total_apps) * 100) }}%
+              {% else %}
+                0%
+              {% endif %}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jobs Table -->
+      <div class="card">
+        <div class="form-actions" style="justify-content: space-between;">
+          <h3><span class="icon badge">💼</span>Your Jobs</h3>
+          <a class="btn" href="/employer/jobs/new">Create New Job</a>
+        </div>
+        <p class="muted">Manage active roles, view applications, and iterate on assessments.</p>
+        {% if jobs %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+            {% for j in jobs %}
+              <tr>
+                <td><strong>{{ j.title }}</strong></td>
+                <td>{{ j.location or 'Not specified' }}</td>
+                <td>{{ j.created_at[:10] if j.created_at else 'N/A' }}</td>
+                <td>
+                  <a class="btn-secondary btn" href="/employer/jobs/{{ j.id }}/applications" style="padding: 6px 12px; font-size: 12px;">View Applications</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">You haven't posted any jobs yet. <a href="/employer/jobs/new">Create your first job posting</a> to start receiving applications!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

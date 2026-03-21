@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Link Expired</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">📋</span>Assessment Test Link Expired</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card" style="background: #ffebee; border-left: 4px solid #d93025;">
+        <h3 style="margin-top: 0; color: #d93025;"><span class="icon badge">⏰</span>Assessment Test Link Has Expired</h3>
+        <p style="color: #c62828; margin: 16px 0;">
+          This assessment test link has expired. The link was valid until:
+        </p>
+        {% if interview.expiry_at %}
+          {% set expiry_dt = interview.expiry_at.split(' ') if ' ' in interview.expiry_at else [interview.expiry_at, ''] %}
+          <p style="font-size: 18px; font-weight: bold; margin: 16px 0;">
+            {{ expiry_dt[0] }} at {{ expiry_dt[1][:5] if expiry_dt[1] else 'N/A' }}
+          </p>
+        {% endif %}
+        <p style="color: #c62828; margin-top: 16px;">
+          Please contact the employer at <strong>{{ interview.company_name }}</strong> to request a new assessment test link or reschedule.
+        </p>
+        <div class="form-actions" style="margin-top: 24px;">
+          <a class="btn-secondary btn" href="/">Go to Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

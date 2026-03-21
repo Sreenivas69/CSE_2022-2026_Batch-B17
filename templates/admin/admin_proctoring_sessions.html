@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Proctoring Sessions</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard">📊 Overview</a>
+      <a href="/admin/companies">🏢 Employers</a>
+      <a href="/admin/employees">👥 Employees</a>
+      <a href="/admin/proctoring_sessions" class="active">🔍 Proctoring</a>
+      <a href="/admin/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <strong><span class="icon">🎥</span>Proctoring Sessions & Recorded Videos</strong>
+        <small>Track tab-switch events, terminated sessions, and view recorded assessment videos.</small>
+      </div>
+      <div class="card">
+        <p class="muted">Investigate high event counts and repeat offenders. View recorded videos to review assessment sessions.</p>
+        <table>
+          <tr>
+            <th>Test ID</th>
+            <th>Employee</th>
+            <th>Job Title</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Events</th>
+            <th>Video Chunks</th>
+            <th>Created At</th>
+            <th>Actions</th>
+          </tr>
+          {% for s in sessions %}
+          <tr>
+            <td><strong>#{{ s.id }}</strong></td>
+            <td>
+              <div>{{ s.employee_name or 'N/A' }}</div>
+              <small class="muted">{{ s.employee_email or '' }}</small>
+            </td>
+            <td>{{ s.job_title or s.job_id }}</td>
+            <td>
+              {% if s.status == 'TERMINATED' %}
+                <span class="pill pill-error">Terminated</span>
+              {% elif s.status == 'COMPLETED' %}
+                <span class="pill pill-success">Completed</span>
+              {% elif s.status == 'IN_PROGRESS' %}
+                <span class="pill pill-info">In Progress</span>
+              {% else %}
+                <span class="pill pill-info">{{ s.status }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.score is not none %}
+                <span class="pill {% if s.score >= 60 %}pill-success{% elif s.score >= 40 %}pill-warning{% else %}pill-error{% endif %}">
+                  {{ s.score }}%
+                </span>
+              {% else %}
+                <span class="muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.events_count and s.events_count > 0 %}
+                <span class="pill {% if s.events_count >= 5 %}pill-error{% elif s.events_count >= 2 %}pill-warning{% else %}pill-info{% endif %}">
+                  {{ s.events_count }}
+                </span>
+              {% else %}
+                <span class="muted">0</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.video_chunks_count and s.video_chunks_count > 0 %}
+                <span class="pill pill-success">{{ s.video_chunks_count }} chunks</span>
+              {% else %}
+                <span class="muted">No video</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.created_at %}
+                <small>{{ s.created_at[:16] if s.created_at|length > 16 else s.created_at }}</small>
+              {% else %}
+                <span class="muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.video_chunks_count and s.video_chunks_count > 0 %}
+                <a href="/admin/video/{{ s.id }}" target="_blank" class="btn" style="background: #0f7bda; padding: 6px 12px; font-size: 12px; margin-right: 4px;">
+                  🎥 View Video
+                </a>
+                <a href="/admin/video_player/{{ s.id }}" target="_blank" class="btn-secondary btn" style="padding: 6px 12px; font-size: 12px;">
+                  ▶️ Play
+                </a>
+              {% else %}
+                <span class="muted" style="font-size: 11px;">No video</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% if not sessions %}
+          <div style="text-align: center; padding: 40px;">
+            <p class="muted">No proctoring sessions found.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

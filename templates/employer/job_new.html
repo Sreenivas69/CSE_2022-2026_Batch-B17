@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>New Job</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">📝</span>Create New Job Posting</h3>
+        <small>Fill in comprehensive job details to attract the right candidates. All fields marked with * are required.</small>
+      </div>
+
+      <form method="post">
+        <!-- Core Job Information -->
+        <div class="card">
+          <h3><span class="icon badge">💼</span>Core Job Information</h3>
+          <div class="grid two">
+            <div>
+              <label>Job Title <span style="color: #d93025;">*</span></label>
+              <input type="text" name="title" required placeholder="e.g., Senior Software Engineer">
+            </div>
+            <div>
+              <label>Seniority/Level <span style="color: #d93025;">*</span></label>
+              <select name="seniority_level" required>
+                <option value="">Select level...</option>
+                <option value="Junior">Junior</option>
+                <option value="Mid-Level">Mid-Level</option>
+                <option value="Senior">Senior</option>
+                <option value="Lead">Lead</option>
+                <option value="Principal">Principal</option>
+                <option value="Manager">Manager</option>
+                <option value="Director">Director</option>
+                <option value="VP">VP</option>
+              </select>
+            </div>
+            <div>
+              <label>Department/Team <span style="color: #d93025;">*</span></label>
+              <input type="text" name="department_team" required placeholder="e.g., Engineering, Product, Sales">
+            </div>
+            <div>
+              <label>Reporting Manager/Position</label>
+              <input type="text" name="reporting_manager" placeholder="e.g., Engineering Manager, CTO">
+            </div>
+          </div>
+        </div>
+
+        <!-- Location & Work Arrangement -->
+        <div class="card">
+          <h3><span class="icon badge">📍</span>Location & Work Arrangement</h3>
+          <div class="grid two">
+            <div>
+              <label>Job Location <span style="color: #d93025;">*</span></label>
+              <input type="text" name="location" required placeholder="e.g., Bangalore, India">
+            </div>
+            <div>
+              <label>Work Arrangement <span style="color: #d93025;">*</span></label>
+              <select name="work_arrangement" required>
+                <option value="">Select arrangement...</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+                <option value="Flexible">Flexible</option>
+              </select>
+            </div>
+            <div>
+              <label>Employment Type <span style="color: #d93025;">*</span></label>
+              <select name="employment_type" required>
+                <option value="">Select type...</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Contract">Contract</option>
+                <option value="Internship">Internship</option>
+                <option value="Freelance">Freelance</option>
+              </select>
+            </div>
+            <div>
+              <label>Work Schedule</label>
+              <input type="text" name="work_schedule" placeholder="e.g., 9 AM - 6 PM, Monday-Friday, Weekend support">
+            </div>
+          </div>
+        </div>
+
+        <!-- Company & Role Overview -->
+        <div class="card">
+          <h3><span class="icon badge">🏢</span>Company & Role Overview</h3>
+          <div>
+            <label>Company Overview <span style="color: #d93025;">*</span></label>
+            <textarea name="company_overview" rows="3" required placeholder="Brief description of your company, size, industry (2-3 sentences)"></textarea>
+            <small class="muted">What your company does, size, and industry</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Role Summary <span style="color: #d93025;">*</span></label>
+            <textarea name="role_summary" rows="3" required placeholder="2-4 lines describing the purpose and impact of this role"></textarea>
+            <small class="muted">Describe the purpose and impact of this role</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Key Responsibilities / Main Tasks <span style="color: #d93025;">*</span></label>
+            <textarea name="key_responsibilities" rows="5" required placeholder="List primary responsibilities (one per line or bullet points)"></textarea>
+            <small class="muted">List the main tasks and responsibilities for this role</small>
+          </div>
+        </div>
+
+        <!-- Qualifications & Requirements -->
+        <div class="card">
+          <h3><span class="icon badge">🎓</span>Qualifications & Requirements</h3>
+          <div class="grid two">
+            <div>
+              <label>Required Experience Level <span style="color: #d93025;">*</span></label>
+              <input type="text" name="experience_level" required placeholder="e.g., 3-5 years, Entry level">
+            </div>
+            <div>
+              <label>Required Education</label>
+              <input type="text" name="required_education" placeholder="e.g., Bachelor's in Computer Science, MBA">
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Required Technical Skills <span style="color: #d93025;">*</span></label>
+            <textarea name="required_technical_skills" rows="3" required placeholder="e.g., Python, React, AWS, Docker, Kubernetes"></textarea>
+            <small class="muted">Programming languages, frameworks, platforms, tools</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Required Soft Skills</label>
+            <textarea name="required_soft_skills" rows="2" placeholder="e.g., Communication, Teamwork, Leadership, Problem-solving"></textarea>
+            <small class="muted">Communication, teamwork, leadership, etc.</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Preferred/Nice-to-Have Skills</label>
+            <textarea name="preferred_skills" rows="2" placeholder="Additional skills that would be beneficial"></textarea>
+            <small class="muted">Skills that are nice to have but not required</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Required Skills / Domain</label>
+            <input type="text" name="required_skills" placeholder="e.g., Web Development, Data Science, DevOps">
+            <small class="muted">General domain or area of expertise</small>
+          </div>
+        </div>
+
+        <!-- Compensation & Benefits -->
+        <div class="card">
+          <h3><span class="icon badge">💰</span>Compensation & Benefits</h3>
+          <div>
+            <label>Salary Range / Compensation <span style="color: #d93025;">*</span></label>
+            <input type="text" name="salary_range" required placeholder="e.g., ₹8,00,000 - ₹12,00,000 per annum">
+            <small class="muted">Fixed salary range, variable pay, bonuses structure</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Benefits <span style="color: #d93025;">*</span></label>
+            <textarea name="benefits" rows="4" required placeholder="e.g., Health insurance, 20 days leave, PF, WFH policy, Learning budget"></textarea>
+            <small class="muted">Health insurance, leave policies, PF/retirement, perks, learning budget, WFH policy</small>
+          </div>
+        </div>
+
+        <!-- Application Process -->
+        <div class="card">
+          <h3><span class="icon badge">📋</span>Application Process</h3>
+          <div>
+            <label>Application Materials Required</label>
+            <textarea name="application_materials" rows="2" placeholder="e.g., CV, Portfolio, GitHub, Cover Letter"></textarea>
+            <small class="muted">Documents candidates need to submit</small>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Hiring Process Overview</label>
+            <textarea name="hiring_process" rows="3" placeholder="e.g., Screening → Technical Assessment → Manager Interview → HR Round"></textarea>
+            <small class="muted">Stages in the hiring process</small>
+          </div>
+          <div class="grid two" style="margin-top: 16px;">
+            <div>
+              <label>Application Deadline</label>
+              <input type="date" name="application_deadline">
+              <small class="muted">Optional: If there's a specific deadline</small>
+            </div>
+            <div>
+              <label>Contact Information</label>
+              <input type="text" name="contact_info" placeholder="e.g., hr@company.com, +91-1234567890">
+              <small class="muted">HR email or phone for queries</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Assessment Configuration -->
+        <div class="card">
+          <h3><span class="icon badge">📊</span>Assessment Configuration</h3>
+          <p class="muted">Configure the technical assessment test parameters. Proctoring and tab-switch rules apply automatically.</p>
+          <div class="grid two" style="margin-top: 16px;">
+            <div>
+              <label>Duration (minutes) <span style="color: #d93025;">*</span></label>
+              <input type="number" name="duration_minutes" value="30" min="15" max="180" required>
+            </div>
+            <div>
+              <label>Number of Questions <span style="color: #d93025;">*</span></label>
+              <input type="number" name="num_questions" value="5" min="5" max="50" required>
+            </div>
+            <div>
+              <label>Passing Score (%) <span style="color: #d93025;">*</span></label>
+              <input type="number" name="passing_score" value="50" min="0" max="100" required>
+            </div>
+            <div>
+              <label>Tab Switch Limit <span style="color: #d93025;">*</span></label>
+              <input type="number" name="tab_switch_limit" value="3" min="0" max="10" required>
+              <small class="muted">Maximum allowed tab switches during test</small>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Job Description (Additional Details)</label>
+            <textarea name="description" rows="4" placeholder="Any additional information about the job, team, culture, etc."></textarea>
+            <small class="muted">Additional details about the role, team, or company culture</small>
+          </div>
+        </div>
+
+        <div class="form-actions" style="margin-top: 20px;">
+          <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+            ✅ Create Job Posting
+          </button>
+          <a class="btn-secondary btn" href="/employer/jobs">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

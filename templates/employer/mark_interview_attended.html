@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mark Interview as Attended</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">✅</span>Mark Interview as Attended</h3>
+        <small>Enter the assessment score for the offline interview.</small>
+      </div>
+      
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-error">
+                <span class="icon">⚠️</span>
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      
+      <div class="card" style="max-width: 600px; margin: 20px auto;">
+        <h3 style="margin-top: 0;">Interview Details</h3>
+        <p><strong>Candidate:</strong> {{ application.candidate_name }}</p>
+        <p><strong>Job Title:</strong> {{ application.title }}</p>
+        <p><strong>Interview Date:</strong> {{ interview_date }}</p>
+        <p><strong>Interview Time:</strong> {{ interview_time }}</p>
+        
+        <form method="POST" action="{{ url_for('employer.mark_offline_interview_attended', app_id=app_id, interview_id=interview_id) }}" style="margin-top: 24px;">
+          <div style="margin-bottom: 20px;">
+            <label for="assessment_score" style="display: block; margin-bottom: 8px; font-weight: bold;">
+              Assessment Score (%)
+            </label>
+            <input 
+              type="number" 
+              id="assessment_score" 
+              name="assessment_score" 
+              min="0" 
+              max="100" 
+              required 
+              style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px;"
+              placeholder="Enter score (0-100)"
+            />
+            <small style="color: #666; display: block; margin-top: 4px;">
+              Enter the assessment score (0-100) for this offline interview.
+            </small>
+          </div>
+          
+          <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <button type="submit" class="btn btn-success" style="flex: 1; padding: 12px; font-size: 16px;">
+              ✅ Mark as Attended
+            </button>
+            <a href="{{ url_for('employer.application_detail', app_id=app_id) }}" class="btn" style="flex: 1; padding: 12px; font-size: 16px; text-align: center; text-decoration: none;">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

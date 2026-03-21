@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Profile - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile" class="active">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">👤</span>Update Your Profile</h3>
+        <p class="muted">Keep your profile information up to date. Add your skills to improve job matching.</p>
+        
+        <form method="post" style="margin-top: 20px;">
+          <div class="grid two">
+            <div>
+              <label><span class="icon">🪪</span>Username</label>
+              <input type="text" value="{{ username }}" disabled style="background: #f3f5fa; cursor: not-allowed;">
+              <small class="muted">Username cannot be changed</small>
+            </div>
+            <div>
+              <label><span class="icon">👤</span>Full Name</label>
+              <input type="text" name="name" value="{{ name }}" required>
+            </div>
+          </div>
+
+          <div class="grid two">
+            <div>
+              <label><span class="icon">📧</span>Email</label>
+              <input type="email" name="email" value="{{ email }}" required>
+            </div>
+            <div>
+              <label><span class="icon">📱</span>Phone</label>
+              <input type="tel" name="phone" value="{{ phone }}" required>
+            </div>
+          </div>
+
+          <div>
+            <label><span class="icon">🎯</span>Domain</label>
+            <input type="text" name="domain" value="{{ domain }}" placeholder="e.g., Software Development, Data Science, Marketing">
+            <small class="muted">Your primary field or area of expertise</small>
+          </div>
+
+          <div>
+            <label><span class="icon">💼</span>Experience</label>
+            <textarea name="experience" rows="4" placeholder="Describe your work experience, years of experience, previous roles, etc.">{{ experience }}</textarea>
+            <small class="muted">Brief description of your professional experience</small>
+          </div>
+
+          <div>
+            <label><span class="icon">🛠️</span>Skills</label>
+            <textarea name="skills_text" rows="5" placeholder="Enter your skills separated by commas (e.g., Python, JavaScript, SQL, Machine Learning, Project Management)">{{ skills_text }}</textarea>
+            <small class="muted">List your technical and soft skills. Separate multiple skills with commas.</small>
+          </div>
+
+          <div class="form-actions" style="margin-top: 20px;">
+            <button type="submit" class="btn">Update Profile</button>
+            <a href="/employee/overview" class="btn-secondary btn">Cancel</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">ℹ️</span>Profile Information</h3>
+        <p class="muted">Your profile information helps employers find the right candidates and improves AI job matching accuracy.</p>
+        <ul style="line-height: 2; color: #4a5672;">
+          <li><strong>Domain:</strong> Helps match you with relevant job postings</li>
+          <li><strong>Experience:</strong> Showcases your professional background</li>
+          <li><strong>Skills:</strong> Used by AI to calculate job fit scores and match you with suitable positions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

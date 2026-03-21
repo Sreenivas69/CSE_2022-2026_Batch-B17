@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Instructions</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">📋</span>Assessment Test Instructions</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📋 Assessment Test Instructions</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📅</span>Assessment Test Details</h3>
+        {% if interview.interview_date %}
+          {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+          <p><strong>Date:</strong> {{ interview_dt[0] }}</p>
+          <p><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+        {% else %}
+          <p><strong>Date:</strong> N/A</p>
+          <p><strong>Time:</strong> N/A</p>
+        {% endif %}
+        {% if interview.expiry_at %}
+          {% set expiry_dt = interview.expiry_at.split(' ') if ' ' in interview.expiry_at else [interview.expiry_at, ''] %}
+          <p><strong>Link Expires:</strong> {{ expiry_dt[0] }} at {{ expiry_dt[1][:5] if expiry_dt[1] else 'N/A' }}</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Important Instructions</h3>
+        <div style="margin-top: 16px;">
+          <ol style="line-height: 1.8;">
+            <li><strong>Be Prepared:</strong> Ensure you have a stable internet connection and a quiet environment.</li>
+            <li><strong>Test Your Equipment:</strong> Check your microphone, camera, and speakers before the assessment test.</li>
+            <li><strong>Join on Time:</strong> Please join the assessment test at the scheduled time. The link will expire {{ interview.expiry_hours or 24 }} hours after the scheduled time.</li>
+            <li><strong>Professional Environment:</strong> Choose a quiet, well-lit location with minimal background noise.</li>
+            <li><strong>Have Documents Ready:</strong> Keep your resume, portfolio, or any relevant documents nearby if needed.</li>
+            <li><strong>Follow Instructions:</strong> Read all instructions carefully and follow the assessment guidelines.</li>
+            <li><strong>Be Respectful:</strong> Maintain professional behavior throughout the assessment process.</li>
+          </ol>
+        </div>
+        {% if interview.notes %}
+          <div style="background: #e3f2fd; padding: 12px; border-radius: 8px; margin-top: 16px;">
+            <p><strong>Additional Notes from Employer:</strong></p>
+            <p class="muted">{{ interview.notes }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="background: #fff3cd; border-left: 4px solid #e67e22;">
+        <h3 style="margin-top: 0;"><span class="icon badge">⚠️</span>Important Reminders</h3>
+        <ul style="line-height: 1.8;">
+          <li>Make sure you are in a private location where you won't be interrupted.</li>
+          <li>Close unnecessary applications and browser tabs to ensure smooth video quality.</li>
+          <li>Have a backup plan in case of technical difficulties (phone number, alternative link if provided).</li>
+          <li>Arrive a few minutes early to test your connection.</li>
+        </ul>
+      </div>
+
+      <form method="post" style="margin-top: 16px;">
+        <input type="hidden" name="action" value="acknowledge">
+        <div class="form-actions">
+          <button type="submit" class="btn" style="background: #0f9d58; padding: 12px 24px; font-size: 16px;">
+            ✅ I Understand - Proceed to Assessment Test
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
+

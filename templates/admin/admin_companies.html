@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employers</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard">📊 Overview</a>
+      <a href="/admin/companies" class="active">🏢 Employers</a>
+      <a href="/admin/employees">👥 Employees</a>
+      <a href="/admin/proctoring_sessions">🔍 Proctoring</a>
+      <a href="/admin/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">🏢</span>Employer List</h3>
+        <p class="muted">Approve trusted employers, block suspicious accounts, and keep verification statuses up to date. Only approved employers can log in.</p>
+        {% if employers %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Company</th>
+              <th>Status</th>
+              <th>Verification</th>
+              <th>Actions</th>
+            </tr>
+            {% for e in employers %}
+            <tr>
+              <td><strong>{{ e.name }}</strong></td>
+              <td>{{ e.email }}</td>
+              <td>{{ e.company_name or 'N/A' }}</td>
+              <td>
+                {% if e.verification_status == 'APPROVED' and e.status == 'ACTIVE' %}
+                  <span class="pill pill-success">Active</span>
+                {% elif e.verification_status == 'APPROVED' and e.status == 'BLOCKED' %}
+                  <span class="pill pill-error">Blocked</span>
+                {% elif e.verification_status == 'PENDING' %}
+                  <span class="pill pill-warn">Waiting for Approval</span>
+                {% else %}
+                  <span class="pill pill-info">{{ e.verification_status }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if e.verification_status == 'APPROVED' %}
+                  <span class="pill pill-success">Approved</span>
+                {% else %}
+                  <span class="pill pill-warn">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <form method="post" style="display: inline;">
+                  <input type="hidden" name="employer_id" value="{{ e.id }}">
+                  {% if e.verification_status != 'APPROVED' %}
+                    <button type="submit" name="action" value="approve" class="btn" style="padding: 6px 12px; font-size: 12px;">Approve</button>
+                  {% elif e.status == 'ACTIVE' %}
+                    <button type="submit" name="action" value="block" class="btn-secondary btn" style="padding: 6px 12px; font-size: 12px;">Block</button>
+                  {% elif e.status == 'BLOCKED' %}
+                    <button type="submit" name="action" value="unblock" class="btn" style="padding: 6px 12px; font-size: 12px; background: #0f9d58;">Unblock</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No employers registered yet.</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
+

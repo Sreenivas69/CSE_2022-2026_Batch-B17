@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Jobs - Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs" class="active">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/questions">❓ Questions</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "created" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <div class="form-actions" style="justify-content: space-between;">
+          <h3><span class="icon badge">💼</span>Your Job Postings</h3>
+          <a class="btn" href="/employer/jobs/new">Create New Job</a>
+        </div>
+        <p class="muted">Manage all your job postings, view application statistics, and track performance.</p>
+        {% if jobs %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Applications</th>
+              <th>Tests Completed</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+            {% for j in jobs %}
+              <tr>
+                <td><strong>{{ j.title }}</strong></td>
+                <td>{{ j.location or 'Not specified' }}</td>
+                <td>
+                  <span class="pill pill-info">{{ j.app_count or 0 }}</span>
+                </td>
+                <td>
+                  <span class="pill pill-success">{{ j.completed_tests or 0 }}</span>
+                </td>
+                <td>{{ j.created_at[:10] if j.created_at else 'N/A' }}</td>
+                <td>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <a class="btn-secondary btn" href="/employer/jobs/{{ j.id }}/applications" style="padding: 6px 12px; font-size: 12px;">View Applications</a>
+                    {% if j.status != 'CLOSED' %}
+                      <form method="POST" action="{{ url_for('employer.close_job', job_id=j.id) }}" style="margin: 0;" onsubmit="return confirm('Are you sure you want to close this job? This will prevent new applications.');">
+                        <button type="submit" class="btn" style="background: #d93025; color: white; padding: 6px 12px; font-size: 12px; border: none; cursor: pointer;">
+                          Close Job
+                        </button>
+                      </form>
+                    {% else %}
+                      <span class="pill pill-error" style="font-size: 12px;">Closed</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">You haven't posted any jobs yet. <a href="/employer/jobs/new">Create your first job posting</a> to start receiving applications!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

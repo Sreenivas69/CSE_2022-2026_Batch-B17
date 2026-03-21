@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard">📊 Overview</a>
+      <a href="/admin/companies">🏢 Employers</a>
+      <a href="/admin/employees">👥 Employees</a>
+      <a href="/admin/proctoring_sessions">🔍 Proctoring</a>
+      <a href="/admin/analytics" class="active">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <h3><span class="icon badge">🧭</span>Filters</h3>
+        <form method="get" class="grid two">
+          <div>
+            <label>Start date</label>
+            <input type="date" name="start_date" value="{{ start }}">
+          </div>
+          <div>
+            <label>End date</label>
+            <input type="date" name="end_date" value="{{ end }}">
+          </div>
+          <div>
+            <label>Status</label>
+            <select name="status">
+              <option value="ALL" {% if status == 'ALL' %}selected{% endif %}>All</option>
+              <option value="NOT_STARTED" {% if status == 'NOT_STARTED' %}selected{% endif %}>Not started</option>
+              <option value="IN_PROGRESS" {% if status == 'IN_PROGRESS' %}selected{% endif %}>In progress</option>
+              <option value="COMPLETED" {% if status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+              <option value="TERMINATED" {% if status == 'TERMINATED' %}selected{% endif %}>Terminated</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit">Apply</button>
+            <a class="btn-secondary btn" href="/admin/analytics">Reset</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3><span class="icon badge">📊</span>Tests</h3>
+          <p>Total: <span class="metric-value">{{ "{:,}".format(tests_count) }}</span></p>
+          <p>Average score: <span class="metric-pill pill-info">{{ avg_score }}</span></p>
+          <p>Terminated: <span class="metric-pill pill-error">{{ "{:,}".format(terminated_count) }}</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">🚨</span>Integrity</h3>
+          <p>Proctoring events: <span class="metric-pill pill-warn">{{ "{:,}".format(violations) }}</span></p>
+          <p class="muted">Violations within the selected filters.</p>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Pie Chart -->
+      <div class="card">
+        <h3><span class="icon badge">📊</span>Test Status Distribution</h3>
+        <canvas id="statusChart" style="max-height: 400px;"></canvas>
+      </div>
+
+      <div class="grid two">
+        <!-- Top Jobs Bar Chart -->
+        <div class="card">
+          <h3><span class="icon badge">🏆</span>Top 5 Jobs (by tests)</h3>
+          <canvas id="topJobsChart" style="max-height: 300px;"></canvas>
+        </div>
+
+        <!-- Daily Trends Line Chart -->
+        <div class="card">
+          <h3><span class="icon badge">📅</span>Daily Trends (last 14 days)</h3>
+          <canvas id="dailyTrendsChart" style="max-height: 300px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Data Tables -->
+      <div class="card">
+        <h3><span class="icon badge">🏆</span>Top 5 Jobs Details</h3>
+        <table>
+          <tr><th>Job</th><th>Tests</th><th>Avg Score</th></tr>
+          {% for j in top_jobs %}
+          <tr>
+            <td>{{ j.title }}</td>
+            <td>{{ j.test_count }}</td>
+            <td>{{ j.avg_score|round(1) if j.avg_score else 0 }}</td>
+          </tr>
+          {% endfor %}
+          {% if not top_jobs %}
+          <tr><td colspan="3" class="muted">No data for selected filters.</td></tr>
+          {% endif %}
+        </table>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📅</span>Daily Trends Details</h3>
+        <table>
+          <tr><th>Date</th><th>Tests</th><th>Avg Score</th></tr>
+          {% for d in daily %}
+          <tr>
+            <td>{{ d.day }}</td>
+            <td>{{ d.count }}</td>
+            <td>{{ d.avg_score|round(1) if d.avg_score else 0 }}</td>
+          </tr>
+          {% endfor %}
+          {% if not daily %}
+          <tr><td colspan="3" class="muted">No data for selected filters.</td></tr>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Status Breakdown Pie Chart
+    const statusData = {
+      labels: [{% for stat in status_breakdown %}'{{ stat.status }}'{% if not loop.last %},{% endif %}{% endfor %}],
+      data: [{% for stat in status_breakdown %}{{ stat.count }}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+    
+    new Chart(document.getElementById('statusChart'), {
+      type: 'pie',
+      data: {
+        labels: statusData.labels,
+        datasets: [{
+          data: statusData.data,
+          backgroundColor: [
+            '#1d2a4a',
+            '#0f7bda',
+            '#0f9d58',
+            '#d93025',
+            '#e67e22'
+          ]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        }
+      }
+    });
+
+    // Top Jobs Bar Chart
+    const topJobsData = {
+      labels: [{% for j in top_jobs %}'{{ j.title[:20] }}{% if j.title|length > 20 %}...{% endif %}'{% if not loop.last %},{% endif %}{% endfor %}],
+      data: [{% for j in top_jobs %}{{ j.test_count }}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+
+    new Chart(document.getElementById('topJobsChart'), {
+      type: 'bar',
+      data: {
+        labels: topJobsData.labels,
+        datasets: [{
+          label: 'Number of Tests',
+          data: topJobsData.data,
+          backgroundColor: '#1d2a4a'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: {
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    // Daily Trends Line Chart
+    const dailyData = {
+      labels: [{% for d in daily|reverse %}'{{ d.day }}'{% if not loop.last %},{% endif %}{% endfor %}],
+      counts: [{% for d in daily|reverse %}{{ d.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+      scores: [{% for d in daily|reverse %}{{ d.avg_score|round(1) if d.avg_score else 0 }}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+
+    new Chart(document.getElementById('dailyTrendsChart'), {
+      type: 'line',
+      data: {
+        labels: dailyData.labels,
+        datasets: [
+          {
+            label: 'Tests Count',
+            data: dailyData.counts,
+            borderColor: '#1d2a4a',
+            backgroundColor: 'rgba(29, 42, 74, 0.1)',
+            yAxisID: 'y'
+          },
+          {
+            label: 'Avg Score',
+            data: dailyData.scores,
+            borderColor: '#0f7bda',
+            backgroundColor: 'rgba(15, 123, 218, 0.1)',
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: {
+            type: 'linear',
+            display: true,
+            position: 'left',
+            beginAtZero: true
+          },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            beginAtZero: true,
+            grid: {
+              drawOnChartArea: false
+            }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

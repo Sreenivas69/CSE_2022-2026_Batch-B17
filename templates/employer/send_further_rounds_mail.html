@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Send Further Rounds Mail</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">🔄</span>Send Further Rounds Mail</h3>
+        <small>Schedule the next round of interview/assessment for {{ application.candidate_name }} - {{ application.title }}</small>
+      </div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Offline Interview Details</h3>
+        <p class="muted">Schedule an in-person interview for the next round.</p>
+        
+        <form method="post" id="furtherRoundsForm" style="margin-top: 20px;">
+          <!-- Offline Interview Fields -->
+          <div>
+            <div class="grid two">
+              <div>
+                <label>Interview Date <span style="color: #d93025;">*</span></label>
+                <input type="date" name="interview_date" id="offlineDate" required>
+              </div>
+              <div>
+                <label>Interview Time <span style="color: #d93025;">*</span></label>
+                <input type="time" name="interview_time" id="offlineTime" required>
+              </div>
+            </div>
+            <div style="margin-top: 16px;">
+              <label>Interview Venue/Place</label>
+              <input type="text" name="interview_place" placeholder="e.g., Office Address, Building Name, Floor, etc.">
+              <small class="muted">Physical location where the interview will be conducted</small>
+            </div>
+            <div style="margin-top: 16px;">
+              <label>Required Documents</label>
+              <textarea name="required_documents" rows="4" placeholder="List the documents candidates need to bring (e.g., Resume, ID Proof, Educational Certificates, etc.)"></textarea>
+              <small class="muted">Documents candidates should bring to the interview</small>
+            </div>
+          </div>
+          
+          <!-- Hidden field to indicate offline interview -->
+          <input type="hidden" name="interview_type" value="offline">
+
+          <div class="form-actions" style="margin-top: 20px;">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f7bda 0%, #0d5fa8 100%);">
+              📧 Send Further Rounds Mail
+            </button>
+            <a class="btn-secondary btn" href="/employer/applications/{{ app_id }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
+

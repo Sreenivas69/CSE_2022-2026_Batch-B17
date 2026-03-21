@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Jobs - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs" class="active">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "applied" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">💼</span>Open Jobs</h3>
+        <p class="muted">Browse available positions. Apply to receive a proctored test link via email.</p>
+        {% if jobs %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Experience</th>
+              <th>Action</th>
+            </tr>
+            {% for j in jobs %}
+              <tr>
+                <td><strong>{{ j.title }}</strong></td>
+                <td>{{ j.company_name }}</td>
+                <td>{{ j.location or 'Remote' }}</td>
+                <td>{{ j.experience_level or 'Not specified' }}</td>
+                <td>
+                  {% if j.is_applied %}
+                    <span class="pill pill-success">Applied</span>
+                  {% else %}
+                    <a class="btn" href="/employee/jobs/{{ j.id }}">View Job</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No open jobs available at the moment. Check back later!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

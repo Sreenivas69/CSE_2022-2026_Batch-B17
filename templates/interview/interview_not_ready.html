@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Not Ready</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">📋</span>Assessment Test Not Ready</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card" style="background: #fff3e0; border-left: 4px solid #f57c00;">
+        <h3 style="margin-top: 0; color: #e65100;"><span class="icon badge">⏰</span>Assessment Test Cannot Be Started Yet</h3>
+        <p style="color: #e65100; margin: 16px 0;">
+          This assessment test is scheduled for a specific time and cannot be started before then.
+        </p>
+        <div style="background: #fff; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 8px 0;"><strong>Scheduled Time:</strong></p>
+          <p style="font-size: 20px; font-weight: bold; color: #667eea; margin: 8px 0;">
+            {{ scheduled_time }}
+          </p>
+          <p style="margin: 16px 0 8px 0;"><strong>Time Remaining:</strong></p>
+          <p style="font-size: 18px; font-weight: bold; color: #f57c00; margin: 8px 0;">
+            {{ time_remaining }}
+          </p>
+        </div>
+        <p style="color: #e65100; margin-top: 16px;">
+          Please return at the scheduled time to begin your assessment test. The link will be available once the scheduled time arrives.
+        </p>
+        <div class="form-actions" style="margin-top: 24px;">
+          <a class="btn-secondary btn" href="/employee/interviews">View My Assessments</a>
+          <a class="btn-secondary btn" href="/employee/dashboard">Go to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

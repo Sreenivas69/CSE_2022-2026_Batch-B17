@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Exam Intro</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Exam Instructions</h2>
+    <div class="nav">
+      <a href="/">Home</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <h3><span class="icon badge">🧭</span>Before you begin</h3>
+        <ul class="muted">
+          <li>Tab switch limit: 3 (termination after limit).</li>
+          <li>Webcam and microphone must remain enabled.</li>
+          <li>Recording starts automatically on the exam page.</li>
+          <li>Stable internet recommended; avoid resizing or minimizing the window.</li>
+        </ul>
+        <p class="muted">When ready, proceed to the exam. Time starts after the page loads.</p>
+        <div class="form-actions">
+          <a class="btn" href="/exam/{{ test_id }}">Start Test</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

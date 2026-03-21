@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/jobs/new">New Job</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="grid two">
+        <div class="card">
+          <h3><span class="icon badge">📥</span>Applications</h3>
+          <p class="section-title">Total</p>
+          <div class="pill pill-info">{{ stats.apps if stats else 0 }}</div>
+          <p class="muted">Track pipeline health and response rates.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Scores</h3>
+          <p class="section-title">Combined Scores</p>
+          <div class="pill pill-success">{{ stats.total_score if stats else 0 }}</div>
+          <p class="muted">Sum of candidate scores across tests; use to gauge test difficulty.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-actions" style="justify-content: space-between;">
+          <h3><span class="icon badge">💼</span>Your Jobs</h3>
+          <a class="btn" href="/employer/jobs/new">Create Job</a>
+        </div>
+        <p class="muted">Manage active roles, view applications, and iterate on assessments.</p>
+        <table>
+          <tr><th>Title</th><th>Location</th><th>Actions</th></tr>
+          {% for j in jobs %}
+          <tr>
+            <td>{{ j.title }}</td>
+            <td>{{ j.location }}</td>
+            <td><a class="btn-secondary btn" href="/employer/jobs/{{ j.id }}/applications">View Applications</a></td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

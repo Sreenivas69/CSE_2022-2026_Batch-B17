@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Analytics - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics" class="active">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "applied" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="grid two">
+        <!-- Application Status Pie Chart -->
+        <div class="card">
+          <h3><span class="icon badge">📊</span>Application Status</h3>
+          <p class="muted">Breakdown of your application pipeline</p>
+          <canvas id="statusChart" style="max-height: 300px; margin-top: 16px;"></canvas>
+        </div>
+
+        <!-- Recent Test Performance Bar Chart -->
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Recent Test Performance</h3>
+          <p class="muted">Your last 5 completed assessments</p>
+          <canvas id="testPerformanceChart" style="max-height: 300px; margin-top: 16px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Performance Metrics with Doughnut Chart -->
+      <div class="card">
+        <h3><span class="icon badge">📊</span>Performance Metrics</h3>
+        <div class="grid two">
+          <div>
+            <canvas id="metricsChart" style="max-height: 250px;"></canvas>
+          </div>
+          <div class="grid three" style="margin-top: 16px;">
+            <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+              <p class="muted" style="margin: 0 0 8px 0;">Success Rate</p>
+              <p class="metric-value" style="font-size: 32px;">
+                {% if total_apps > 0 %}
+                  {{ "{:.1f}".format((shortlisted / total_apps) * 100) }}%
+                {% else %}
+                  0%
+                {% endif %}
+              </p>
+              <small class="muted">Shortlisted / Total</small>
+            </div>
+            <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+              <p class="muted" style="margin: 0 0 8px 0;">Test Completion</p>
+              <p class="metric-value" style="font-size: 32px;">
+                {% if total_apps > 0 %}
+                  {{ "{:.1f}".format((completed_tests / total_apps) * 100) }}%
+                {% else %}
+                  0%
+                {% endif %}
+              </p>
+              <small class="muted">Completed / Total</small>
+            </div>
+            <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+              <p class="muted" style="margin: 0 0 8px 0;">Average Performance</p>
+              <p class="metric-value" style="font-size: 32px;">{{ avg_score }}%</p>
+              <small class="muted">Across all tests</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Table -->
+      <div class="card">
+        <h3><span class="icon badge">📊</span>Application Status Details</h3>
+        <div style="margin-top: 16px;">
+          {% for stat in status_breakdown %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e8eef8;">
+              <div>
+                {% if stat.status == 'APPLIED' %}
+                  <span class="pill pill-info">Applied</span>
+                {% elif stat.status == 'UNDER_REVIEW' %}
+                  <span class="pill pill-warn">Under Review</span>
+                {% elif stat.status == 'SHORTLISTED' %}
+                  <span class="pill pill-success">Shortlisted</span>
+                {% elif stat.status == 'REJECTED' %}
+                  <span class="pill pill-error">Rejected</span>
+                {% else %}
+                  <span class="pill pill-info">{{ stat.status }}</span>
+                {% endif %}
+              </div>
+              <strong style="font-size: 18px;">{{ stat.count }}</strong>
+            </div>
+          {% endfor %}
+          {% if not status_breakdown %}
+            <p class="muted">No applications yet. Start applying to jobs!</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Tests Table -->
+      <div class="card">
+        <h3><span class="icon badge">📈</span>Recent Test Performance Details</h3>
+        {% if recent_tests %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Score</th>
+              <th>Date</th>
+            </tr>
+            {% for test in recent_tests %}
+              <tr>
+                <td>{{ test.title }}</td>
+                <td>
+                  {% if test.score >= 80 %}
+                    <span class="pill pill-success">{{ test.score }}%</span>
+                  {% elif test.score >= 60 %}
+                    <span class="pill pill-warn">{{ test.score }}%</span>
+                  {% else %}
+                    <span class="pill pill-error">{{ test.score }}%</span>
+                  {% endif %}
+                </td>
+                <td>{{ test.created_at[:10] if test.created_at else 'N/A' }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No completed tests yet. Complete your first assessment to see results here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Application Status Pie Chart
+    const statusData = {
+      labels: [{% for stat in status_breakdown %}'{{ stat.status }}'{% if not loop.last %},{% endif %}{% endfor %}],
+      data: [{% for stat in status_breakdown %}{{ stat.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+      colors: [{% for stat in status_breakdown %}
+        {% if stat.status == 'APPLIED' %}'#1d2a4a'
+        {% elif stat.status == 'UNDER_REVIEW' %}'#e67e22'
+        {% elif stat.status == 'SHORTLISTED' %}'#0f9d58'
+        {% elif stat.status == 'REJECTED' %}'#d93025'
+        {% else %}'#6c7693'{% endif %}{% if not loop.last %},{% endif %}
+      {% endfor %}]
+    };
+
+    {% if status_breakdown %}
+    new Chart(document.getElementById('statusChart'), {
+      type: 'pie',
+      data: {
+        labels: statusData.labels,
+        datasets: [{
+          data: statusData.data,
+          backgroundColor: statusData.colors
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        }
+      }
+    });
+    {% endif %}
+
+    // Recent Test Performance Bar Chart
+    const testData = {
+      labels: [{% for test in recent_tests %}'{{ test.title[:15] }}{% if test.title|length > 15 %}...{% endif %}'{% if not loop.last %},{% endif %}{% endfor %}],
+      scores: [{% for test in recent_tests %}{{ test.score }}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+
+    {% if recent_tests %}
+    new Chart(document.getElementById('testPerformanceChart'), {
+      type: 'bar',
+      data: {
+        labels: testData.labels,
+        datasets: [{
+          label: 'Test Score (%)',
+          data: testData.scores,
+          backgroundColor: testData.scores.map(score => 
+            score >= 80 ? '#0f9d58' : score >= 60 ? '#e67e22' : '#d93025'
+          )
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100
+          }
+        }
+      }
+    });
+    {% endif %}
+
+    // Performance Metrics Doughnut Chart
+    const metricsData = {
+      shortlisted: {{ shortlisted }},
+      underReview: {{ under_review }},
+      rejected: {{ rejected }},
+      total: {{ total_apps }}
+    };
+
+    {% if total_apps > 0 %}
+    new Chart(document.getElementById('metricsChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Shortlisted', 'Under Review', 'Rejected', 'Other'],
+        datasets: [{
+          data: [
+            metricsData.shortlisted,
+            metricsData.underReview,
+            metricsData.rejected,
+            metricsData.total - metricsData.shortlisted - metricsData.underReview - metricsData.rejected
+          ],
+          backgroundColor: [
+            '#0f9d58',
+            '#e67e22',
+            '#d93025',
+            '#6c7693'
+          ]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        }
+      }
+    });
+    {% endif %}
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Already Submitted</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">✅</span>Assessment Test Completed</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">✅ Assessment Test Already Submitted</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card" style="background: #e8f5e9; border-left: 4px solid #0f9d58;">
+        <h3 style="margin-top: 0; color: #0f9d58;"><span class="icon badge">✅</span>Assessment Test Completed</h3>
+        <p style="color: #2e7d32; margin: 16px 0; font-size: 16px;">
+          Your assessment test for <strong>{{ interview.title }}</strong> at <strong>{{ interview.company_name }}</strong> has already been submitted.
+        </p>
+        <p style="color: #2e7d32; margin: 16px 0;">
+          You cannot retake the assessment test. Please wait for further communication from the employer regarding your application status.
+        </p>
+        {% if interview.interview_date %}
+          {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+          <div style="background: #fff; padding: 12px; border-radius: 8px; margin-top: 16px;">
+            <p style="margin: 4px 0;"><strong>Assessment Test Date:</strong> {{ interview_dt[0] }}</p>
+            <p style="margin: 4px 0;"><strong>Assessment Test Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">ℹ️</span>What's Next?</h3>
+        <ul style="line-height: 1.8;">
+          <li>The employer will review your assessment test results along with your application.</li>
+          <li>You will be notified via email about the next steps in the recruitment process.</li>
+          <li>You can check your application status in your employee dashboard.</li>
+          <li>If you have any questions, please contact the employer directly.</li>
+        </ul>
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+        <a class="btn" href="/employee/applications" style="background: #0f7bda;">View My Applications</a>
+        <a class="btn-secondary btn" href="/employee/interviews">Back to Assessment Tests</a>
+        <a class="btn-secondary btn" href="/">Go to Home</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

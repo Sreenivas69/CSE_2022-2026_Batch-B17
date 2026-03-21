@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employer Register</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Employer Sign Up</h2>
+    <div class="nav">
+      <a href="/">Home</a>
+      <a href="/login">Login</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card" style="max-width: 520px; margin: 0 auto;">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="flash-messages">
+              {% for message in messages %}
+                {% if "registered" in message.lower() or "success" in message.lower() %}
+                  <div class="flash flash-success">
+                    <span class="icon">✅</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% elif "failed" in message.lower() or "error" in message.lower() or "invalid" in message.lower() %}
+                  <div class="flash flash-error">
+                    <span class="icon">❌</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% else %}
+                  <div class="flash flash-info">
+                    <span class="icon">ℹ️</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <h3><span class="icon badge">🏢</span>Create your employer account</h3>
+        <p class="muted">Post jobs, configure assessments, and review candidates with proctoring and AI fit scoring.</p>
+        <form method="post">
+          <label><span class="icon">🪪</span>Username</label>
+          <input name="username" required>
+          <label><span class="icon">👤</span>Name</label>
+          <input name="name" required>
+          <label><span class="icon">📧</span>Email</label>
+          <input name="email" required>
+          <label><span class="icon">🔒</span>Password</label>
+          <input type="password" name="password" required>
+          <label><span class="icon">🏷️</span>Company Name</label>
+          <input name="company_name" required>
+          <div class="form-actions">
+            <button type="submit">Register</button>
+            <a class="btn-secondary btn" href="/login">Already have an account?</a>
+          </div>
+        </form>
+        <div class="spacer"></div>
+        <p class="muted center">Admin approval may be required before posting jobs.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

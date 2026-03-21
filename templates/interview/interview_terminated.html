@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Terminated</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">❌</span>Assessment Test Terminated</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">❌ Assessment Test Terminated</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card" style="background: #ffebee; border-left: 4px solid #d93025;">
+        <h3 style="margin-top: 0; color: #d93025;"><span class="icon badge">❌</span>Assessment Test Terminated</h3>
+        <p style="color: #c62828; margin: 16px 0; font-size: 16px;">
+          Your assessment test for <strong>{{ interview.title }}</strong> at <strong>{{ interview.company_name }}</strong> has been terminated.
+        </p>
+        <p style="color: #c62828; margin: 16px 0;">
+          The assessment was terminated due to proctoring violations detected during the test. You cannot retake this assessment test.
+        </p>
+        {% if interview.interview_date %}
+          {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+          <div style="background: #fff; padding: 12px; border-radius: 8px; margin-top: 16px;">
+            <p style="margin: 4px 0;"><strong>Assessment Test Date:</strong> {{ interview_dt[0] }}</p>
+            <p style="margin: 4px 0;"><strong>Assessment Test Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">ℹ️</span>What Happened?</h3>
+        <p class="muted">The assessment test was terminated due to one or more of the following reasons:</p>
+        <ul style="line-height: 1.8;">
+          <li>Multiple tab switching violations detected</li>
+          <li>Face detection violations (multiple faces, face not visible, excessive movement)</li>
+          <li>Other proctoring violations</li>
+        </ul>
+        <p class="muted" style="margin-top: 16px;">
+          Your test results have been recorded and will be reviewed by the recruitment team. Please contact the employer if you believe this is an error.
+        </p>
+      </div>
+
+      <div class="form-actions" style="margin-top: 24px;">
+        <a class="btn-secondary btn" href="/employee/dashboard">Go to Dashboard</a>
+        <a class="btn-secondary btn" href="/employee/interviews">View My Assessments</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

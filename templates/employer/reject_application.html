@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Reject Application</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">❌</span>Reject Application</h3>
+        <small>Send a rejection email to {{ application.candidate_name }} for {{ application.title }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Rejection Details</h3>
+        <p class="muted">A rejection email will be sent to the candidate. The application status will be updated to "Rejected".</p>
+        <form method="post" style="margin-top: 16px;">
+          <div style="margin-top: 16px;">
+            <label>Rejection Reason (Optional)</label>
+            <textarea name="rejection_reason" rows="4" placeholder="We regret to inform you that your application does not meet our current requirements.">We regret to inform you that your application does not meet our current requirements.</textarea>
+            <small class="muted">This reason will be included in the rejection email sent to the candidate.</small>
+          </div>
+          <div class="form-actions" style="margin-top: 16px;">
+            <button type="submit" class="btn" style="background: #d93025;">❌ Send Rejection Mail</button>
+            <a class="btn-secondary btn" href="/employer/applications/{{ app_id }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

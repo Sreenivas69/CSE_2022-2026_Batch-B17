@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Send Selection Mail</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">✅</span>Send Selection Mail</h3>
+        <small>Send a professional job offer email to {{ application.candidate_name }} for {{ application.title }}</small>
+      </div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Offer Details</h3>
+        <p class="muted">Fill in the offer details to send a professional selection email to the candidate.</p>
+        
+        <form method="post" style="margin-top: 20px;">
+          <div class="grid two">
+            <div>
+              <label>Joining Date <span style="color: #d93025;">*</span></label>
+              <input type="date" name="joining_date" required>
+              <small class="muted">Expected joining date for the candidate</small>
+            </div>
+            <div>
+              <label>CTC (Cost to Company) <span style="color: #d93025;">*</span></label>
+              <input type="text" name="ctc" placeholder="e.g., ₹5,00,000 per annum" required>
+              <small class="muted">Total compensation package</small>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Additional Offer Details (Optional)</label>
+            <textarea name="offer_details" rows="4" placeholder="Include any additional details like benefits, work from home policy, etc."></textarea>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Additional Information (Optional)</label>
+            <textarea name="additional_info" rows="4" placeholder="Any other information you'd like to include in the offer letter..."></textarea>
+          </div>
+
+          <div class="form-actions" style="margin-top: 20px;">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+              📧 Send Selection Mail
+            </button>
+            <a class="btn-secondary btn" href="/employer/applications/{{ app_id }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

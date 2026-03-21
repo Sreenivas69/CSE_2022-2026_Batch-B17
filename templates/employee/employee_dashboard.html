@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "applied" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Tab Navigation -->
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <div class="tabs">
+          <button class="tab-item active" onclick="switchTab('overview', this)">
+            <span class="icon">📊</span>Overview
+          </button>
+          <button class="tab-item" onclick="switchTab('applications', this)">
+            <span class="icon">📜</span>Applications
+          </button>
+          <button class="tab-item" onclick="switchTab('jobs', this)">
+            <span class="icon">💼</span>Jobs
+          </button>
+          <button class="tab-item" onclick="switchTab('analytics', this)">
+            <span class="icon">📈</span>Analytics
+          </button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active" style="padding: 20px;">
+          <div class="banner" style="margin-bottom: 20px;">
+            <h3 style="margin: 0 0 8px 0;">📊 Your Performance Overview</h3>
+            <small>Track your applications, test scores, and career progress in real-time.</small>
+          </div>
+
+          <!-- Statistics Cards -->
+          <div class="grid three">
+            <div class="card">
+              <h3><span class="icon badge">📝</span>Total Applications</h3>
+              <p class="metric-value">{{ "{:,}".format(total_apps) }}</p>
+              <p class="muted">Applications submitted across all jobs</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon badge">✅</span>Tests Completed</h3>
+              <p class="metric-value">{{ "{:,}".format(completed_tests) }}</p>
+              <p class="muted">Proctored assessments finished</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon badge">📈</span>Average Score</h3>
+              <p class="metric-value">{{ avg_score }}%</p>
+              <p class="muted">Across all completed tests</p>
+            </div>
+          </div>
+
+          <div class="grid three">
+            <div class="card">
+              <h3><span class="icon badge">🏆</span>Best Score</h3>
+              <p class="metric-value">{{ best_score }}%</p>
+              <p class="muted">Highest test performance achieved</p>
+            </div>
+      <div class="card">
+              <h3><span class="icon badge">⭐</span>Shortlisted</h3>
+              <p class="metric-value">{{ "{:,}".format(shortlisted) }}</p>
+              <p class="muted">Applications moved to next stage</p>
+      </div>
+      <div class="card">
+              <h3><span class="icon badge">🤖</span>Avg AI Fit Score</h3>
+              <p class="metric-value">{{ avg_fit_score }}%</p>
+              <p class="muted">AI-calculated job match quality</p>
+            </div>
+          </div>
+
+          <!-- Quick Stats Summary -->
+          <div class="card" style="background: linear-gradient(135deg, #1d2a4a 0%, #0f7bda 100%); color: #fff;">
+            <h3 style="color: #fff; margin-top: 0;"><span class="icon badge" style="background: rgba(255,255,255,0.2); color: #fff;">📊</span>Performance Summary</h3>
+            <div class="grid three" style="margin-top: 16px;">
+              <div>
+                <p style="margin: 0; color: rgba(255,255,255,0.8);">Under Review</p>
+                <p class="metric-value" style="color: #fff; font-size: 28px;">{{ "{:,}".format(under_review) }}</p>
+              </div>
+              <div>
+                <p style="margin: 0; color: rgba(255,255,255,0.8);">Rejected</p>
+                <p class="metric-value" style="color: #fff; font-size: 28px;">{{ "{:,}".format(rejected) }}</p>
+              </div>
+              <div>
+                <p style="margin: 0; color: rgba(255,255,255,0.8);">Completion Rate</p>
+                <p class="metric-value" style="color: #fff; font-size: 28px;">
+                  {% if total_apps > 0 %}
+                    {{ "{:.0f}".format((completed_tests / total_apps) * 100) }}%
+                  {% else %}
+                    0%
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Applications Tab -->
+        <div id="applications" class="tab-content" style="padding: 20px;">
+          <div class="card" style="box-shadow: none; padding: 0;">
+        <h3><span class="icon badge">📜</span>Your Applications</h3>
+            <p class="muted">Detailed view of all your job applications with scores, status, and AI fit analysis.</p>
+            {% if applications %}
+              <table style="margin-top: 16px;">
+                <tr>
+                  <th>Job Title</th>
+                  <th>Company</th>
+                  <th>Status</th>
+                  <th>Test Score</th>
+                  <th>AI Fit Score</th>
+                  <th>Risk Level</th>
+                  <th>Applied Date</th>
+                </tr>
+          {% for a in applications %}
+          <tr>
+                    <td><strong>{{ a.title }}</strong></td>
+                    <td>{{ a.company_name or 'N/A' }}</td>
+            <td>
+              {% if a.status == 'APPLIED' %}
+                <span class="pill pill-info">Applied</span>
+              {% elif a.status == 'UNDER_REVIEW' %}
+                <span class="pill pill-warn">Under Review</span>
+              {% elif a.status == 'SHORTLISTED' %}
+                <span class="pill pill-success">Shortlisted</span>
+                      {% elif a.status == 'REJECTED' %}
+                        <span class="pill pill-error">Rejected</span>
+                      {% else %}
+                        <span class="pill pill-info">{{ a.status }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if a.score is not none %}
+                        {% if a.score >= 80 %}
+                          <span class="pill pill-success">{{ a.score }}%</span>
+                        {% elif a.score >= 60 %}
+                          <span class="pill pill-warn">{{ a.score }}%</span>
+                        {% else %}
+                          <span class="pill pill-error">{{ a.score }}%</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="muted">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if a.ai_fit_score is not none %}
+                        <span class="pill pill-info">{{ a.ai_fit_score }}%</span>
+                      {% else %}
+                        <span class="muted">N/A</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if a.proctoring_risk %}
+                        {% if a.proctoring_risk == 'HIGH' %}
+                          <span class="pill pill-error">High</span>
+                        {% elif a.proctoring_risk == 'MEDIUM' %}
+                          <span class="pill pill-warn">Medium</span>
+                        {% else %}
+                          <span class="pill pill-success">Low</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="muted">N/A</span>
+                      {% endif %}
+                    </td>
+                    <td>{{ a.applied_at[:10] if a.applied_at else 'N/A' }}</td>
+                  </tr>
+                {% endfor %}
+              </table>
+            {% else %}
+              <p class="muted" style="margin-top: 16px;">You haven't applied to any jobs yet. Browse open positions in the Jobs tab and start applying!</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Jobs Tab -->
+        <div id="jobs" class="tab-content" style="padding: 20px;">
+          <div class="card" style="box-shadow: none; padding: 0;">
+            <h3><span class="icon badge">💼</span>Open Jobs</h3>
+            <p class="muted">Browse available positions. Apply to receive a proctored test link via email.</p>
+            {% if jobs %}
+              <table style="margin-top: 16px;">
+                <tr>
+                  <th>Title</th>
+                  <th>Company</th>
+                  <th>Location</th>
+                  <th>Experience</th>
+                  <th>Action</th>
+                </tr>
+                {% for j in jobs %}
+                  <tr>
+                    <td><strong>{{ j.title }}</strong></td>
+                    <td>{{ j.company_name }}</td>
+                    <td>{{ j.location or 'Remote' }}</td>
+                    <td>{{ j.experience_level or 'Not specified' }}</td>
+                    <td>
+                      <form method="post" action="/employee/apply/{{ j.id }}" style="display: inline;">
+                        <button type="submit" class="btn">Apply</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </table>
+            {% else %}
+              <p class="muted" style="margin-top: 16px;">No open jobs available at the moment. Check back later!</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content" style="padding: 20px;">
+          <div class="grid two">
+            <div class="card">
+              <h3><span class="icon badge">📊</span>Application Status</h3>
+              <p class="muted">Breakdown of your application pipeline</p>
+              <div style="margin-top: 16px;">
+                {% for stat in status_breakdown %}
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e8eef8;">
+                    <div>
+                      {% if stat.status == 'APPLIED' %}
+                        <span class="pill pill-info">Applied</span>
+                      {% elif stat.status == 'UNDER_REVIEW' %}
+                        <span class="pill pill-warn">Under Review</span>
+                      {% elif stat.status == 'SHORTLISTED' %}
+                        <span class="pill pill-success">Shortlisted</span>
+                      {% elif stat.status == 'REJECTED' %}
+                        <span class="pill pill-error">Rejected</span>
+                      {% else %}
+                        <span class="pill pill-info">{{ stat.status }}</span>
+                      {% endif %}
+                    </div>
+                    <strong style="font-size: 18px;">{{ stat.count }}</strong>
+                  </div>
+                {% endfor %}
+                {% if not status_breakdown %}
+                  <p class="muted">No applications yet. Start applying to jobs!</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="card">
+              <h3><span class="icon badge">📈</span>Recent Test Performance</h3>
+              <p class="muted">Your last 5 completed assessments</p>
+              {% if recent_tests %}
+                <table style="margin-top: 16px;">
+                  <tr>
+                    <th>Job Title</th>
+                    <th>Score</th>
+                    <th>Date</th>
+                  </tr>
+                  {% for test in recent_tests %}
+                    <tr>
+                      <td>{{ test.title }}</td>
+                      <td>
+                        {% if test.score >= 80 %}
+                          <span class="pill pill-success">{{ test.score }}%</span>
+                        {% elif test.score >= 60 %}
+                          <span class="pill pill-warn">{{ test.score }}%</span>
+              {% else %}
+                          <span class="pill pill-error">{{ test.score }}%</span>
+              {% endif %}
+            </td>
+                      <td>{{ test.created_at[:10] if test.created_at else 'N/A' }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+              {% else %}
+                <p class="muted" style="margin-top: 16px;">No completed tests yet. Complete your first assessment to see results here.</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Performance Metrics -->
+          <div class="card">
+            <h3><span class="icon badge">📊</span>Performance Metrics</h3>
+            <div class="grid three" style="margin-top: 16px;">
+              <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+                <p class="muted" style="margin: 0 0 8px 0;">Success Rate</p>
+                <p class="metric-value" style="font-size: 32px;">
+                  {% if total_apps > 0 %}
+                    {{ "{:.1f}".format((shortlisted / total_apps) * 100) }}%
+                  {% else %}
+                    0%
+                  {% endif %}
+                </p>
+                <small class="muted">Shortlisted / Total</small>
+              </div>
+              <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+                <p class="muted" style="margin: 0 0 8px 0;">Test Completion</p>
+                <p class="metric-value" style="font-size: 32px;">
+                  {% if total_apps > 0 %}
+                    {{ "{:.1f}".format((completed_tests / total_apps) * 100) }}%
+                  {% else %}
+                    0%
+                  {% endif %}
+                </p>
+                <small class="muted">Completed / Total</small>
+              </div>
+              <div style="text-align: center; padding: 20px; background: #f9fbff; border-radius: 12px;">
+                <p class="muted" style="margin: 0 0 8px 0;">Average Performance</p>
+                <p class="metric-value" style="font-size: 32px;">{{ avg_score }}%</p>
+                <small class="muted">Across all tests</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tabName, button) {
+      // Hide all tab contents
+      const contents = document.querySelectorAll('.tab-content');
+      contents.forEach(content => content.classList.remove('active'));
+      
+      // Remove active class from all tab items
+      const items = document.querySelectorAll('.tab-item');
+      items.forEach(item => item.classList.remove('active'));
+      
+      // Show selected tab content
+      document.getElementById(tabName).classList.add('active');
+      
+      // Add active class to clicked tab item
+      button.classList.add('active');
+    }
+  </script>
+</body>
+</html>

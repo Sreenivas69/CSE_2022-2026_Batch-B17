@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Analytics - Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics" class="active">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="grid two">
+        <!-- Application Status Pie Chart -->
+        <div class="card">
+          <h3><span class="icon badge">📊</span>Application Status</h3>
+          <p class="muted">Breakdown of application pipeline</p>
+          <canvas id="statusChart" style="max-height: 300px; margin-top: 16px;"></canvas>
+        </div>
+
+        <!-- Job Performance Bar Chart -->
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Job Performance</h3>
+          <p class="muted">Applications and average scores by job</p>
+          <canvas id="jobPerformanceChart" style="max-height: 300px; margin-top: 16px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Table -->
+      <div class="card">
+        <h3><span class="icon badge">📊</span>Application Status Details</h3>
+        <div style="margin-top: 16px;">
+          {% for stat in status_breakdown %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e8eef8;">
+              <div>
+                {% if stat.status == 'APPLIED' %}
+                  <span class="pill pill-info">Applied</span>
+                {% elif stat.status == 'UNDER_REVIEW' %}
+                  <span class="pill pill-warn">Under Review</span>
+                {% elif stat.status == 'SHORTLISTED' %}
+                  <span class="pill pill-success">Shortlisted</span>
+                {% elif stat.status == 'REJECTED' %}
+                  <span class="pill pill-error">Rejected</span>
+                {% else %}
+                  <span class="pill pill-info">{{ stat.status }}</span>
+                {% endif %}
+              </div>
+              <strong style="font-size: 18px;">{{ stat.count }}</strong>
+            </div>
+          {% endfor %}
+          {% if not status_breakdown %}
+            <p class="muted">No applications yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Job Performance Table -->
+      <div class="card">
+        <h3><span class="icon badge">📈</span>Job Performance Details</h3>
+        {% if job_performance %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Applications</th>
+              <th>Avg Score</th>
+              <th>Shortlisted</th>
+            </tr>
+            {% for job in job_performance %}
+              <tr>
+                <td><strong>{{ job.title }}</strong></td>
+                <td><span class="pill pill-info">{{ job.app_count or 0 }}</span></td>
+                <td>
+                  {% if job.avg_score %}
+                    <span class="pill pill-success">{{ job.avg_score|round(1) }}%</span>
+                  {% else %}
+                    <span class="muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td><span class="pill pill-success">{{ job.shortlisted or 0 }}</span></td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No job performance data available yet.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Applications -->
+      <div class="card">
+        <h3><span class="icon badge">📥</span>Recent Applications</h3>
+        {% if recent_apps %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Date</th>
+              <th>Job</th>
+              <th>Candidate</th>
+              <th>Status</th>
+            </tr>
+            {% for app in recent_apps %}
+              <tr>
+                <td>{{ app.applied_at[:10] if app.applied_at else 'N/A' }}</td>
+                <td>{{ app.title }}</td>
+                <td>{{ app.candidate_name }}</td>
+                <td>
+                  {% if app.status == 'APPLIED' %}
+                    <span class="pill pill-info">Applied</span>
+                  {% elif app.status == 'UNDER_REVIEW' %}
+                    <span class="pill pill-warn">Under Review</span>
+                  {% elif app.status == 'SHORTLISTED' %}
+                    <span class="pill pill-success">Shortlisted</span>
+                  {% elif app.status == 'REJECTED' %}
+                    <span class="pill pill-error">Rejected</span>
+                  {% else %}
+                    <span class="pill pill-info">{{ app.status }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">No recent applications.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Application Status Pie Chart
+    const statusData = {
+      labels: [{% for stat in status_breakdown %}'{{ stat.status }}'{% if not loop.last %},{% endif %}{% endfor %}],
+      data: [{% for stat in status_breakdown %}{{ stat.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+      colors: [{% for stat in status_breakdown %}
+        {% if stat.status == 'APPLIED' %}'#1d2a4a'
+        {% elif stat.status == 'UNDER_REVIEW' %}'#e67e22'
+        {% elif stat.status == 'SHORTLISTED' %}'#0f9d58'
+        {% elif stat.status == 'REJECTED' %}'#d93025'
+        {% else %}'#6c7693'{% endif %}{% if not loop.last %},{% endif %}
+      {% endfor %}]
+    };
+
+    {% if status_breakdown %}
+    new Chart(document.getElementById('statusChart'), {
+      type: 'pie',
+      data: {
+        labels: statusData.labels,
+        datasets: [{
+          data: statusData.data,
+          backgroundColor: statusData.colors
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        }
+      }
+    });
+    {% endif %}
+
+    // Job Performance Bar Chart
+    const jobData = {
+      labels: [{% for job in job_performance %}'{{ job.title[:15] }}{% if job.title|length > 15 %}...{% endif %}'{% if not loop.last %},{% endif %}{% endfor %}],
+      apps: [{% for job in job_performance %}{{ job.app_count or 0 }}{% if not loop.last %},{% endif %}{% endfor %}],
+      scores: [{% for job in job_performance %}{{ job.avg_score|round(1) if job.avg_score else 0 }}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+
+    {% if job_performance %}
+    new Chart(document.getElementById('jobPerformanceChart'), {
+      type: 'bar',
+      data: {
+        labels: jobData.labels,
+        datasets: [
+          {
+            label: 'Applications',
+            data: jobData.apps,
+            backgroundColor: '#1d2a4a',
+            yAxisID: 'y'
+          },
+          {
+            label: 'Avg Score (%)',
+            data: jobData.scores,
+            backgroundColor: '#0f7bda',
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: {
+            type: 'linear',
+            display: true,
+            position: 'left',
+            beginAtZero: true
+          },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            beginAtZero: true,
+            max: 100,
+            grid: {
+              drawOnChartArea: false
+            }
+          }
+        }
+      }
+    });
+    {% endif %}
+  </script>
+</body>
+</html>
+
+
+

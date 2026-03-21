@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Schedule Assessment Test</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">📋</span>Schedule Assessment Test</h3>
+        <small>Schedule an assessment test for {{ application.candidate_name }} - {{ application.title }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Assessment Test Details</h3>
+        <p class="muted">Select the date and time for the assessment test. An email with the assessment test link will be sent to the candidate.</p>
+        <form method="post" style="margin-top: 16px;">
+          <div class="grid two">
+            <div>
+              <label>Assessment Test Date <span style="color: #d93025;">*</span></label>
+              <input type="date" name="interview_date" required>
+            </div>
+            <div>
+              <label>Assessment Test Time <span style="color: #d93025;">*</span></label>
+              <input type="time" name="interview_time" required>
+            </div>
+          </div>
+          <div class="grid two" style="margin-top: 16px;">
+            <div>
+              <label>Number of Questions <span style="color: #d93025;">*</span></label>
+              <input type="number" name="num_questions" value="10" min="5" max="50" required>
+              <small class="muted">Number of questions for the assessment test (5-50 questions).</small>
+            </div>
+            <div>
+              <label>Link Expiry Hours <span style="color: #d93025;">*</span></label>
+              <input type="number" name="expiry_hours" value="24" min="1" max="168" required>
+              <small class="muted">Number of hours after scheduled time when the assessment test link will expire (1-168 hours).</small>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <label>Additional Notes (Optional)</label>
+            <textarea name="notes" rows="4" placeholder="Add any additional information or instructions for the candidate..."></textarea>
+          </div>
+          <div class="form-actions" style="margin-top: 16px;">
+            <button type="submit" class="btn" style="background: #0f9d58;">📋 Schedule Assessment Test</button>
+            <a class="btn-secondary btn" href="/employer/applications/{{ app_id }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

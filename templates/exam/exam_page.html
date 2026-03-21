@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Exam</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/exam.js"></script>
+  <script src="/static/js/proctor.js"></script>
+</head>
+<body onload="startTimer({{ test.duration_minutes }}, () => document.getElementById('exam-form').submit()); setupProctoring({{ test.id }});">
+  <header>
+    <h2><span class="icon">📝</span>Exam</h2>
+    <div class="nav">
+      <span class="pill pill-info">Time left: <span id="timer"></span></span>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <form id="exam-form" method="post" action="/submit/{{ test.id }}">
+          {% for q in questions %}
+            <div class="card" style="box-shadow:none; border:1px solid #e8eef8; margin-bottom:14px;">
+              <p><strong>{{ loop.index }}. {{ q.question_text }}</strong></p>
+              <div class="spacer"></div>
+              <label><input type="radio" name="q_{{ q.id }}" value="A"> {{ q.option_a }}</label><br>
+              <label><input type="radio" name="q_{{ q.id }}" value="B"> {{ q.option_b }}</label><br>
+              <label><input type="radio" name="q_{{ q.id }}" value="C"> {{ q.option_c }}</label><br>
+              <label><input type="radio" name="q_{{ q.id }}" value="D"> {{ q.option_d }}</label><br>
+            </div>
+          {% endfor %}
+          <div class="form-actions">
+            <button type="submit">Submit</button>
+            <span class="muted">Ensure all questions are answered; unanswered items are graded as incorrect.</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

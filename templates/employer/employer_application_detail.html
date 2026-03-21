@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Application Detail</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">👤</span>{{ application.candidate_name }} - {{ application.title }}</h3>
+        <small>Review candidate details, test performance, and proctoring evidence.</small>
+      </div>
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "scheduled" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Candidate Overview</h3>
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <p><strong>Email:</strong> {{ application.email }}</p>
+            {% if application.phone %}
+            <p><strong>Phone:</strong> {{ application.phone }}</p>
+            {% endif %}
+            {% if application.application_resume_path %}
+            <p><strong>Resume:</strong> 
+              <a href="/employer/resume/{{ application.id }}" class="btn" style="padding: 4px 12px; font-size: 12px; display: inline-block; margin-left: 8px;">
+                📄 Download Resume
+              </a>
+            </p>
+            {% endif %}
+            <p><strong>Test Score:</strong> 
+              {% if application.score is not none %}
+                {% if application.score >= 80 %}
+                  <span class="pill pill-success">{{ application.score }}%</span>
+                {% elif application.score >= 60 %}
+                  <span class="pill pill-warn">{{ application.score }}%</span>
+                {% else %}
+                  <span class="pill pill-error">{{ application.score }}%</span>
+                {% endif %}
+              {% else %}
+                <span class="muted">Pending</span>
+              {% endif %}
+            </p>
+            <p><strong>AI Fit Score:</strong> 
+              {% if application.ai_fit_score is not none %}
+                {% if application.ai_fit_score >= 80 %}
+                  <span class="pill pill-success" style="font-weight: bold;">🤖 {{ application.ai_fit_score }}%</span>
+                {% elif application.ai_fit_score >= 60 %}
+                  <span class="pill pill-warn" style="font-weight: bold;">🤖 {{ application.ai_fit_score }}%</span>
+                {% else %}
+                  <span class="pill pill-error" style="font-weight: bold;">🤖 {{ application.ai_fit_score }}%</span>
+                {% endif %}
+              {% else %}
+                <span class="muted">Not calculated</span>
+              {% endif %}
+            </p>
+            <p><strong>Proctoring Risk:</strong> 
+              {% if application.proctoring_risk %}
+                {% if application.proctoring_risk == 'HIGH' %}
+                  <span class="pill pill-error">🔴 High</span>
+                {% elif application.proctoring_risk == 'MEDIUM' %}
+                  <span class="pill pill-warn">🟡 Medium</span>
+                {% else %}
+                  <span class="pill pill-success">🟢 Low</span>
+                {% endif %}
+              {% else %}
+                <span class="muted">Not calculated</span>
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            {% if application.ai_summary %}
+              <p><strong>AI Summary:</strong></p>
+              <p class="muted">{{ application.ai_summary }}</p>
+            {% endif %}
+            {% if interview and interview.status != 'COMPLETED' %}
+              {% if interview_type == 'online' %}
+              <div style="background: #e3f2fd; border-left: 4px solid #0f7bda; padding: 16px; border-radius: 8px; margin-top: 16px;">
+                <p style="margin: 0 0 8px 0; font-weight: bold; color: #0d47a1; font-size: 16px;">
+                  <span class="icon">🔄</span> 
+                  {% if interview_round == 1 %}
+                    1st Assessment Test Scheduled
+                  {% elif interview_round == 2 %}
+                    2nd Assessment Test Scheduled
+                  {% elif interview_round == 3 %}
+                    3rd Assessment Test Scheduled
+                  {% elif interview_round %}
+                    {{ interview_round }}th Assessment Test Scheduled
+                  {% else %}
+                    Assessment Test Scheduled
+                  {% endif %}
+                </p>
+                {% if interview.interview_date %}
+                  {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+                  <p style="margin: 4px 0; color: #1565c0;"><strong>Date:</strong> {{ interview_dt[0] }}</p>
+                  <p style="margin: 4px 0; color: #1565c0;"><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+                {% endif %}
+                {% if interview.expiry_at %}
+                  {% set expiry_dt = interview.expiry_at.split(' ') if ' ' in interview.expiry_at else [interview.expiry_at, ''] %}
+                  <p style="margin: 4px 0; color: #1565c0;"><strong>Link Expires:</strong> {{ expiry_dt[0] }} at {{ expiry_dt[1][:5] if expiry_dt[1] else 'N/A' }}</p>
+                {% endif %}
+                <p style="margin: 8px 0 0 0;">
+                  <span class="pill pill-info" style="font-size: 12px;">{{ interview.status }}</span>
+                  {% if is_interview_expired %}
+                    <span class="pill pill-error" style="font-size: 12px; margin-left: 8px;">Expired</span>
+                  {% endif %}
+                </p>
+                {% if interview.notes %}
+                  <p class="muted" style="margin-top: 8px; font-size: 13px;">{{ interview.notes }}</p>
+                {% endif %}
+                <p style="margin: 12px 0 0 0; padding-top: 12px; border-top: 1px solid #90caf9; color: #0d47a1; font-size: 13px;">
+                  <strong>ℹ️ Note:</strong> The candidate has been notified. Further rounds and selection mail buttons are disabled until this assessment is completed or expired.
+                </p>
+              </div>
+              {% elif interview_type == 'offline' %}
+              <div style="background: #fff3e0; border-left: 4px solid #f57c00; padding: 16px; border-radius: 8px; margin-top: 16px;">
+                <p style="margin: 0 0 8px 0; font-weight: bold; color: #e65100; font-size: 16px;">
+                  <span class="icon">👔</span> Offline Interview Scheduled
+                </p>
+                {% if interview.interview_date %}
+                  {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+                  <p style="margin: 4px 0; color: #e65100;"><strong>Date:</strong> {{ interview_dt[0] }}</p>
+                  <p style="margin: 4px 0; color: #e65100;"><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+                {% endif %}
+                {% if interview.notes %}
+                  {% set notes_parts = interview.notes.split(' | ') %}
+                  {% for part in notes_parts %}
+                    {% if part.startswith('Venue:') %}
+                      <p style="margin: 8px 0; color: #e65100; font-size: 14px;"><strong>Venue:</strong> {{ part.replace('Venue: ', '') }}</p>
+                    {% elif part.startswith('Required documents:') %}
+                      <p style="margin: 8px 0; color: #e65100; font-size: 14px;"><strong>Required Documents:</strong> {{ part.replace('Required documents: ', '') }}</p>
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}
+                <p style="margin: 8px 0 0 0;">
+                  <span class="pill pill-warn" style="font-size: 12px;">{{ interview.status }}</span>
+                  {% if is_interview_expired %}
+                    <span class="pill pill-error" style="font-size: 12px; margin-left: 8px;">Expired</span>
+                  {% endif %}
+                </p>
+                <p style="margin: 12px 0 0 0; padding-top: 12px; border-top: 1px solid #ffcc80; color: #e65100; font-size: 13px;">
+                  <strong>ℹ️ Note:</strong> The candidate has been invited for an in-person interview. Further rounds and selection mail buttons are disabled until this interview is completed or expired.
+                </p>
+                {% if interview.status != 'COMPLETED' and interview.status != 'NOT_ATTENDED' and not is_interview_expired %}
+                  <div style="margin-top: 16px; display: flex; gap: 12px;">
+                    <form method="POST" action="{{ url_for('employer.mark_offline_interview_attended', app_id=application.id, interview_id=interview.id) }}" style="margin: 0;">
+                      <button type="submit" class="btn btn-success" style="background: #4caf50; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                        ✅ Mark as Attended
+                      </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('employer.mark_offline_interview_not_attended', app_id=application.id, interview_id=interview.id) }}" style="margin: 0;" onsubmit="return confirm('Are you sure? This will mark the interview as not attended and reject the application.');">
+                      <button type="submit" class="btn btn-error" style="background: #f44336; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                        ❌ Mark as Not Attended
+                      </button>
+                    </form>
+                  </div>
+                {% endif %}
+              </div>
+              {% endif %}
+            {% elif interview and interview.status == 'COMPLETED' %}
+              <div style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-top: 16px;">
+                <p><strong>✅ Assessment Test Completed</strong></p>
+                {% if interview.interview_date %}
+                  {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+                  <p>Date: {{ interview_dt[0] }}</p>
+                  <p>Time: {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+                {% endif %}
+                <p>Status: <span class="pill pill-success">{{ interview.status }}</span></p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <p class="muted" style="margin-top: 16px;">Use score + fit + proctoring signals to shortlist confidently.</p>
+        
+        {% if score_below_minimum %}
+          <div style="background: #fff3cd; border-left: 4px solid #e67e22; padding: 12px; border-radius: 4px; margin-top: 16px;">
+            <p style="margin: 0; color: #856404;">
+              <strong>ℹ️ Note:</strong> The AI Fit Score ({{ application.ai_fit_score }}%) is below the recommended minimum threshold of {{ min_fit_score }}%. 
+              You can still assign an assessment test if you believe the candidate is suitable, or send a rejection email.
+            </p>
+          </div>
+        {% endif %}
+        
+        {% if application.offer_rejection_reason %}
+          <div style="background: #fff3cd; border-left: 4px solid #e67e22; padding: 16px; border-radius: 8px; margin-top: 16px;">
+            <h4 style="margin-top: 0; color: #856404;">❌ Offer Rejected by Candidate</h4>
+            <p style="margin: 8px 0 0 0; color: #856404;"><strong>Reason:</strong></p>
+            <p style="margin: 8px 0 0 0; white-space: pre-line;">{{ application.offer_rejection_reason }}</p>
+            <p style="margin: 8px 0 0 0; color: #856404; font-size: 14px;">The application status has been updated to SHORTLISTED. You may consider other candidates or reach out to this candidate if needed.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Candidate Application Details -->
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">👤</span>Candidate Application Details</h3>
+        {% if application.application_experience or application.application_skills or application.application_location or application.application_education or application.application_cover_letter %}
+        <div style="margin-top: 20px;">
+          <!-- Basic Information Row -->
+          <div class="grid two" style="margin-bottom: 20px;">
+            {% if application.application_location %}
+            <div style="padding: 12px; background: #f8f9fa; border-radius: 8px;">
+              <p style="margin: 0 0 4px 0; font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;"><strong>📍 Location</strong></p>
+              <p style="margin: 0; font-size: 14px; color: #333;">{{ application.application_location }}</p>
+            </div>
+            {% endif %}
+            {% if application.application_education %}
+            <div style="padding: 12px; background: #f8f9fa; border-radius: 8px;">
+              <p style="margin: 0 0 4px 0; font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;"><strong>🎓 Education</strong></p>
+              <p style="margin: 0; font-size: 14px; color: #333;">{{ application.application_education }}</p>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Experience Section -->
+          {% if application.application_experience %}
+          <div style="margin-bottom: 20px;">
+            <p style="margin: 0 0 8px 0; font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;"><strong>💼 Work Experience</strong></p>
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; border-left: 4px solid #667eea;">
+              <p style="margin: 0; white-space: pre-line; color: #4a5672; line-height: 1.6; font-size: 14px;">{{ application.application_experience }}</p>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Skills Section -->
+          {% if application.application_skills %}
+          <div style="margin-bottom: 20px;">
+            <p style="margin: 0 0 8px 0; font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;"><strong>🛠️ Skills & Technologies</strong></p>
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; border-left: 4px solid #0f9d58;">
+              <p style="margin: 0; white-space: pre-line; color: #4a5672; line-height: 1.6; font-size: 14px;">{{ application.application_skills }}</p>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Cover Letter Section -->
+          {% if application.application_cover_letter %}
+          <div style="margin-bottom: 20px;">
+            <p style="margin: 0 0 8px 0; font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;"><strong>📝 Cover Letter</strong></p>
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; border-left: 4px solid #fbbc04;">
+              <p style="margin: 0; white-space: pre-line; color: #4a5672; line-height: 1.6; font-size: 14px;">{{ application.application_cover_letter }}</p>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div style="margin-top: 20px; padding: 24px; text-align: center; background: #f8f9fa; border-radius: 8px;">
+          <p class="muted" style="margin: 0; font-size: 14px;">No additional application details provided by the candidate.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+          {% if application.status == 'SELECTED' %}
+            <span class="pill pill-success" style="padding: 12px 20px; font-size: 14px;">
+              ✅ Offer Accepted - Candidate Selected
+            </span>
+          {% elif application.status == 'OFFER_SENT' %}
+            <span class="pill pill-success" style="padding: 12px 20px; font-size: 14px;">
+              ✅ Selection Mail Sent - Waiting for Candidate Acceptance
+            </span>
+          {% elif application.status == 'REJECTED' %}
+            <span class="pill pill-error" style="padding: 12px 20px; font-size: 14px;">
+              ❌ Application Rejected
+            </span>
+          {% elif interview and interview.status != 'COMPLETED' %}
+            <span class="pill pill-info" style="padding: 12px 20px; font-size: 14px;">
+              📋 Assessment Test Scheduled
+            </span>
+          {% else %}
+            {% if can_schedule_interview %}
+              <a class="btn" href="/employer/applications/{{ application.id }}/schedule-interview" style="background: #0f9d58;">
+                📋 Assign Assessment Test
+              </a>
+            {% endif %}
+            {% if can_reject %}
+              <a class="btn" href="/employer/applications/{{ application.id }}/reject" style="background: #d93025;">
+                ❌ Send Rejection Mail
+              </a>
+            {% endif %}
+          {% endif %}
+          {% if interview and interview.status == 'COMPLETED' and application.test_id %}
+            <a class="btn" href="/employer/video/{{ application.test_id }}">View Proctoring Video</a>
+          {% endif %}
+          <a class="btn-secondary btn" href="/employer/jobs/{{ application.job_id }}/applications">Back to Applications</a>
+        </div>
+      </div>
+
+      <!-- All Assessment Scores (if multiple assessments) -->
+      {% if all_assessments and all_assessments|length > 0 %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">📊</span>All Assessment Scores</h3>
+        <p class="muted">Performance across all assessment rounds for this candidate.</p>
+        <div style="margin-top: 16px;">
+          <table style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>Date</th>
+                <th>Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for assessment in all_assessments %}
+              <tr>
+                <td><strong>Round {{ loop.index }}</strong></td>
+                <td>
+                  {% if assessment.interview_date %}
+                    {% set interview_dt = assessment.interview_date.split(' ') if ' ' in assessment.interview_date else [assessment.interview_date, ''] %}
+                    {{ interview_dt[0] }}
+                  {% elif assessment.created_at %}
+                    {{ assessment.created_at[:10] }}
+                  {% elif assessment.interview_created_at %}
+                    {{ assessment.interview_created_at[:10] }}
+                  {% else %}
+                    N/A
+                  {% endif %}
+                </td>
+                <td>
+                  {% if assessment.score is not none %}
+                    {% if assessment.score >= 80 %}
+                      <span class="pill pill-success">{{ assessment.score }}%</span>
+                    {% elif assessment.score >= 60 %}
+                      <span class="pill pill-warn">{{ assessment.score }}%</span>
+                    {% else %}
+                      <span class="pill pill-error">{{ assessment.score }}%</span>
+                    {% endif %}
+                  {% elif assessment.test_id %}
+                    {% if assessment.status == 'IN_PROGRESS' %}
+                      <span class="muted">In Progress</span>
+                    {% elif assessment.status == 'NOT_STARTED' %}
+                      <span class="muted">Not Started</span>
+                    {% else %}
+                      <span class="muted">Pending</span>
+                    {% endif %}
+                  {% elif assessment.interview_id %}
+                    {% if assessment.interview_status == 'SCHEDULED' %}
+                      <span class="muted">Not Started</span>
+                    {% else %}
+                      <span class="muted">Pending</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {# Check status - prioritize interview_status for offline interviews #}
+                  {% if assessment.interview_status == 'COMPLETED' %}
+                    <span class="pill pill-success">Completed</span>
+                  {% elif assessment.test_id and assessment.status == 'COMPLETED' and assessment.score is not none %}
+                    <span class="pill pill-success">Completed</span>
+                  {% elif assessment.test_id and assessment.status == 'IN_PROGRESS' %}
+                    <span class="pill pill-warn">In Progress</span>
+                  {% elif assessment.test_id and assessment.status == 'NOT_STARTED' %}
+                    <span class="pill pill-info">Not Started</span>
+                  {% elif assessment.test_id and assessment.status == 'TERMINATED' %}
+                    <span class="pill pill-error">Terminated</span>
+                  {% elif assessment.status == 'COMPLETED' %}
+                    <span class="pill pill-success">Completed</span>
+                  {% elif assessment.interview_id and assessment.interview_status == 'SCHEDULED' %}
+                    <span class="pill pill-info">Scheduled</span>
+                  {% elif assessment.interview_id and not assessment.test_id %}
+                    <span class="pill pill-info">Scheduled</span>
+                  {% elif assessment.status == 'SCHEDULED' %}
+                    <span class="pill pill-info">Scheduled</span>
+                  {% elif assessment.status == 'IN_PROGRESS' %}
+                    <span class="pill pill-warn">In Progress</span>
+                  {% elif assessment.status == 'NOT_STARTED' %}
+                    <span class="pill pill-info">Not Started</span>
+                  {% elif assessment.status == 'TERMINATED' %}
+                    <span class="pill pill-error">Terminated</span>
+                  {% elif assessment.interview_status %}
+                    <span class="pill pill-info">{{ assessment.interview_status }}</span>
+                  {% else %}
+                    <span class="pill pill-info">Scheduled</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Test Results and Feedback (shown after exam completion) -->
+      {% if interview and interview.status == 'COMPLETED' and test_results %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">📊</span>Latest Assessment Test Results</h3>
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; margin-top: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+            <div>
+              <h4 style="margin: 0; color: white; font-size: 20px;">Test Performance</h4>
+              <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9);">Detailed assessment results</p>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 14px; margin-bottom: 4px; color: rgba(255,255,255,0.9);">Score</div>
+              <div style="font-size: 36px; font-weight: 700; color: white;">{{ test_results.score }}%</div>
+              <div style="font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 4px;">
+                {{ test_results.correct_answers }} / {{ test_results.total_questions }} correct
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Summary (for employer - no detailed questions) -->
+        <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-top: 16px;">
+          <h4 style="margin-top: 0; color: #1d2a4a;">📈 Performance Summary</h4>
+          <div class="grid three" style="margin-top: 12px;">
+            <div>
+              <p style="margin: 4px 0; color: #666; font-size: 14px;">Total Questions</p>
+              <p style="margin: 4px 0; font-size: 24px; font-weight: 700; color: #1d2a4a;">{{ test_results.total_questions }}</p>
+            </div>
+            <div>
+              <p style="margin: 4px 0; color: #666; font-size: 14px;">Correct Answers</p>
+              <p style="margin: 4px 0; font-size: 24px; font-weight: 700; color: #0f9d58;">{{ test_results.correct_answers }}</p>
+            </div>
+            <div>
+              <p style="margin: 4px 0; color: #666; font-size: 14px;">Incorrect Answers</p>
+              <p style="margin: 4px 0; font-size: 24px; font-weight: 700; color: #d93025;">{{ test_results.total_questions - test_results.correct_answers }}</p>
+            </div>
+          </div>
+        </div>
+
+        {% if test_feedback %}
+        <div style="background: #f0f7ff; border-left: 4px solid #0f7bda; padding: 16px; border-radius: 8px; margin-top: 16px;">
+          <h4 style="margin-top: 0; color: #0d47a1;"><span class="icon badge">💬</span>Candidate Feedback</h4>
+          <div class="grid two" style="margin-top: 12px;">
+            <div>
+              <p><strong>Overall Rating:</strong> {{ '⭐' * test_feedback.overall_rating }} ({{ test_feedback.overall_rating }}/5)</p>
+              <p><strong>Difficulty:</strong> {{ test_feedback.difficulty_rating }}/5</p>
+            </div>
+            <div>
+              <p><strong>Clarity:</strong> {{ test_feedback.clarity_rating }}/5</p>
+              <p><strong>Relevance:</strong> {{ test_feedback.relevance_rating }}/5</p>
+            </div>
+          </div>
+          {% if test_feedback.comments %}
+          <div style="margin-top: 12px;">
+            <strong>Comments:</strong>
+            <p style="margin-top: 8px; color: #4a5672;">{{ test_feedback.comments }}</p>
+          </div>
+          {% endif %}
+          {% if test_feedback.suggestions %}
+          <div style="margin-top: 12px;">
+            <strong>Suggestions:</strong>
+            <p style="margin-top: 8px; color: #4a5672;">{{ test_feedback.suggestions }}</p>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Document Request Section -->
+      {% if interview and interview.status == 'COMPLETED' and test_results %}
+      {% if has_document_request %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">📄</span>Document Request Status</h3>
+        {% if document_request %}
+        <p><strong>Requested Documents:</strong></p>
+        <ul>
+          {% for doc in document_request.requested_documents.split(',') %}
+          <li>{{ doc.strip() }}</li>
+          {% endfor %}
+        </ul>
+        <p style="margin-top: 12px;">
+          <strong>Status:</strong> 
+          {% if documents_uploaded %}
+          <span style="color: #0f9d58;">✅ Uploaded ({{ uploaded_docs_count }} document(s))</span>
+          {% else %}
+          <span style="color: #e67e22;">⏳ Pending Upload</span>
+          {% endif %}
+        </p>
+        
+        {% if documents_uploaded and uploaded_documents %}
+        <div style="margin-top: 16px; padding: 16px; background: #f9f9f9; border-radius: 8px; border: 1px solid #e0e0e0;">
+          <h4 style="margin-top: 0; margin-bottom: 12px; font-size: 14px; color: #333;">📦 Uploaded Documents:</h4>
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="border-bottom: 2px solid #ddd;">
+                <th style="text-align: left; padding: 8px; font-size: 12px; color: #666;">Document Name</th>
+                <th style="text-align: left; padding: 8px; font-size: 12px; color: #666;">File Name</th>
+                <th style="text-align: left; padding: 8px; font-size: 12px; color: #666;">Uploaded</th>
+                <th style="text-align: center; padding: 8px; font-size: 12px; color: #666;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for doc in uploaded_documents %}
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 10px; font-weight: 600; color: #333;">{{ doc.document_name }}</td>
+                <td style="padding: 10px; color: #666; font-size: 12px;">{{ doc.file_name }}</td>
+                <td style="padding: 10px; color: #666; font-size: 12px;">{{ doc.uploaded_at[:10] if doc.uploaded_at else 'N/A' }}</td>
+                <td style="padding: 10px; text-align: center;">
+                  {% if doc.file_name.endswith('.pdf') %}
+                  <a href="/employer/applications/{{ application.id }}/documents/{{ doc.id }}/view" 
+                     class="btn" 
+                     style="padding: 6px 12px; font-size: 11px; background: linear-gradient(135deg, #0f7bda 0%, #0d5fa8 100%); margin-right: 4px;"
+                     target="_blank">
+                    👁️ View
+                  </a>
+                  {% endif %}
+                  <a href="/employer/applications/{{ application.id }}/documents/{{ doc.id }}/download" 
+                     class="btn" 
+                     style="padding: 6px 12px; font-size: 11px; background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+                    📥 Download
+                  </a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+        
+        <div class="form-actions" style="margin-top: 16px;">
+          <a class="btn" href="/employer/applications/{{ application.id }}/request-documents" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            📝 Update Document Request
+          </a>
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+      {% endif %}
+
+      <!-- Action Buttons after Exam Completion -->
+      {% if interview and interview.status == 'COMPLETED' and test_results %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">📧</span>Next Steps</h3>
+        <p class="muted">Choose the next action for this candidate based on their assessment performance.</p>
+        <div class="form-actions" style="margin-top: 16px;">
+          {% if can_send_selection %}
+          <a class="btn" href="/employer/applications/{{ application.id }}/request-documents" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            📄 Request Documents
+          </a>
+          <a class="btn" href="/employer/applications/{{ application.id }}/send-selection" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+            ✅ Send Selection Mail
+          </a>
+          {% else %}
+          <span class="btn" style="background: #ccc; cursor: not-allowed; opacity: 0.6;" title="Disabled: Pending interview must be completed or expired">
+            ✅ Send Selection Mail
+          </span>
+          {% endif %}
+          {% if can_send_further_rounds %}
+          <a class="btn" href="/employer/applications/{{ application.id }}/send-further-rounds" style="background: linear-gradient(135deg, #0f7bda 0%, #0d5fa8 100%);">
+            🔄 Send Further Rounds Mail
+          </a>
+          {% else %}
+          <span class="btn" style="background: #ccc; cursor: not-allowed; opacity: 0.6;" title="Disabled: Pending interview must be completed or expired">
+            🔄 Send Further Rounds Mail
+          </span>
+          {% endif %}
+          {% if can_reject %}
+          <a class="btn" href="/employer/applications/{{ application.id }}/reject" style="background: #d93025;">
+            ❌ Send Rejection Mail
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+

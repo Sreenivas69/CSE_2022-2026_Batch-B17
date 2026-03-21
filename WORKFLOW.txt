@@ -1,0 +1,667 @@
+================================================================================
+TRS - TECHNICAL REVIEW SYSTEM
+COMPLETE WORKFLOW DOCUMENTATION
+================================================================================
+
+This document outlines the complete workflow of the TRS system, showing how
+different modules and user roles interact to manage technical assessments from
+job posting to candidate selection.
+
+================================================================================
+WORKFLOW OVERVIEW
+================================================================================
+
+The TRS workflow follows this general pattern:
+
+1. EMPLOYER REGISTRATION & APPROVAL (Employer → Admin)
+   ↓
+2. JOB POSTING & CONFIGURATION (Employer)
+   ↓
+3. EMPLOYEE REGISTRATION & JOB APPLICATION (Employee → Employer)
+   ↓
+4. ASSESSMENT TEST GENERATION & SCHEDULING (Employer → Employee)
+   ↓
+5. PROCTORED ASSESSMENT EXECUTION (Employee)
+   ↓
+6. SCORE CALCULATION & AI ANALYSIS (System)
+   ↓
+7. INTERVIEW SCHEDULING & MANAGEMENT (Employer → Employee)
+   ↓
+8. FINAL SELECTION & OFFER (Employer → Employee)
+
+================================================================================
+DETAILED WORKFLOW DIAGRAMS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 1: USER REGISTRATION & APPROVAL                                   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employer]
+    │
+    ├─→ Register Account
+    │   └─→ Account created with status='PENDING'
+    │       Format: username#email#company_name#PENDING#timestamp
+    │
+    └─→ Wait for Admin Approval
+        │
+        ↓
+[Admin]
+    │
+    ├─→ View Pending Employers
+    │   └─→ See all pending employer registrations
+    │
+    ├─→ Approve Employer
+    │   └─→ Status updated to 'APPROVED'
+    │       Format: username#email#company_name#APPROVED#timestamp
+    │
+    ├─→ OR Block Employer
+    │   └─→ Status updated to 'BLOCKED'
+    │       Format: username#email#company_name#BLOCKED#timestamp
+    │
+    └─→ Employer Gains Access
+        └─→ Can now post jobs and manage applications
+
+[Employee]
+    │
+    ├─→ Register Account
+    │   └─→ Account created with status='ACTIVE'
+    │       Format: username#email#domain#skills#ACTIVE#timestamp
+    │
+    └─→ Immediate Access
+        └─→ Can browse jobs and apply (no approval needed)
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 2: JOB POSTING & CONFIGURATION                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employer]
+    │
+    ├─→ Create Job Posting
+    │   └─→ Job stored in database
+    │       Format: title#description#required_skills#location#OPEN#timestamp
+    │
+    ├─→ Configure Test Parameters
+    │   ├─→ Duration (minutes)
+    │   ├─→ Number of questions
+    │   ├─→ Passing score
+    │   ├─→ Proctoring enabled
+    │   └─→ Tab-switch limit (default: 3)
+    │
+    ├─→ Set Job Requirements
+    │   ├─→ Technical skills
+    │   ├─→ Soft skills
+    │   ├─→ Experience level
+    │   ├─→ Education requirements
+    │   └─→ Domain/sector
+    │
+    └─→ Publish Job
+        └─→ Job status='OPEN'
+            └─→ Visible to employees
+            └─→ Employees can apply
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 3: JOB APPLICATION & ASSESSMENT CREATION                          │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employee]
+    │
+    ├─→ Browse Available Jobs
+    │   └─→ View all open job postings
+    │       └─→ Filter by domain, location, experience
+    │
+    ├─→ View Job Details
+    │   └─→ See complete job description
+    │       └─→ Requirements, responsibilities, benefits
+    │
+    ├─→ Apply for Job
+    │   └─→ Application created
+    │       Format: job_id#employee_id#APPLIED#timestamp
+    │
+    └─→ Assessment Test Created
+        └─→ Test record created automatically
+            Format: application_id#token#expiry_at#NOT_STARTED#timestamp
+            │
+            └─→ Unique token generated
+            └─→ Expiry: 24 hours from creation
+            └─→ Assessment link emailed to employee
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 4: ASSESSMENT TEST EXECUTION                                      │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employee]
+    │
+    ├─→ Receive Assessment Email
+    │   └─→ Email contains unique assessment link
+    │       Format: /assessment/start/<token>
+    │
+    ├─→ Click Assessment Link
+    │   └─→ System validates:
+    │       ├─→ Token exists and not expired
+    │       ├─→ Test status is NOT_STARTED
+    │       └─→ Application is still active
+    │
+    ├─→ View Test Instructions
+    │   ├─→ Test duration
+    │   ├─→ Number of questions
+    │   ├─→ Proctoring requirements
+    │   ├─→ Tab-switch policy (2 warnings, 3rd = termination)
+    │   └─→ Webcam permission required
+    │
+    ├─→ Start Assessment
+    │   └─→ JavaScript checks webcam availability
+    │       └─→ On success, redirect to exam page
+    │
+    ├─→ Take Proctored Exam
+    │   ├─→ Questions displayed (randomized order)
+    │   ├─→ Timer countdown active
+    │   ├─→ Answer questions (one at a time or all)
+    │   ├─→ Proctoring monitors:
+    │   │   ├─→ Webcam feed (face detection)
+    │   │   ├─→ Tab switching (visibilitychange events)
+    │   │   ├─→ Video recording (encrypted chunks)
+    │   │   └─→ Event logging
+    │   └─→ Submit answers
+    │
+    └─→ Test Submitted
+        │
+        ↓
+[System]
+    │
+    ├─→ Calculate Score
+    │   └─→ Score = (correct_answers / total_questions) * 100
+    │
+    ├─→ Update Test Record
+    │   └─→ Status: NOT_STARTED → COMPLETED
+    │       Format: test_id#score#COMPLETED#proctoring_risk#timestamp
+    │
+    ├─→ Trigger AI Analysis
+    │   └─→ Calculate fit score
+    │       Format: application_id#fit_score#skills_match#summary#timestamp
+    │
+    └─→ Notify Employer
+        └─→ Email sent: "Candidate completed assessment"
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 5: QUESTION GENERATION & MANAGEMENT                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[System - AI Service]
+    │
+    ├─→ Question Generation Request
+    │   └─→ Triggered when:
+    │       ├─→ Interview scheduled with AI questions
+    │       ├─→ Assessment test started
+    │       └─→ Manual question generation
+    │
+    ├─→ AI Provider Selection
+    │   ├─→ Primary: OpenAI (gpt-4o-mini)
+    │   ├─→ Fallback: Hugging Face (Phi-3-mini-4k-instruct)
+    │   └─→ Last Resort: Stub questions
+    │
+    ├─→ Generate Questions
+    │   └─→ Questions generated based on:
+    │       ├─→ Job description
+    │       ├─→ Required skills
+    │       ├─→ Domain
+    │       └─→ Number requested
+    │
+    └─→ Store Questions
+        └─→ Questions stored in database
+            Format: domain#question_text#options#correct_answer#difficulty#timestamp
+            │
+            └─→ Available for reuse
+            └─→ Linked to interview/test
+
+[Employer]
+    │
+    ├─→ Manage Question Bank
+    │   └─→ Access /employer/questions
+    │
+    ├─→ Add Custom Questions
+    │   └─→ Create questions manually
+    │       Format: domain#question#options#correct#difficulty#timestamp
+    │
+    ├─→ Edit Questions
+    │   └─→ Modify existing questions
+    │
+    ├─→ Delete Questions
+    │   └─→ Remove questions (if not used in tests)
+    │
+    └─→ Create Custom Domains
+        └─→ Add questions for new domains
+            └─→ Examples: Machine Learning, DevOps, Blockchain
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 6: APPLICATION REVIEW & INTERVIEW SCHEDULING                      │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employer]
+    │
+    ├─→ View Applications
+    │   └─→ See all applications for jobs
+    │       └─→ Filter by status, score, job
+    │
+    ├─→ Review Application Details
+    │   ├─→ Candidate profile
+    │   ├─→ Resume download
+    │   ├─→ Assessment score
+    │   ├─→ AI fit score and summary
+    │   ├─→ Proctoring risk level
+    │   └─→ All assessment scores timeline
+    │
+    ├─→ Schedule Interview
+    │   ├─→ Select interview type:
+    │   │   ├─→ Online (video meeting link)
+    │   │   └─→ Offline (physical location)
+    │   ├─→ Set date and time
+    │   ├─→ Configure assessment:
+    │   │   ├─→ Number of questions
+    │   │   ├─→ Question source (AI/pre-generated/bank)
+    │   │   └─→ Generate questions immediately
+    │   ├─→ Generate interview token
+    │   └─→ Email sent to candidate
+    │
+    └─→ Interview Record Created
+        Format: application_id#interview_date#type#token#SCHEDULED#timestamp
+        │
+        └─→ Token expiry: 24 hours
+        └─→ Questions pre-generated (if AI enabled)
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 7: INTERVIEW EXECUTION & ASSESSMENT                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employee]
+    │
+    ├─→ Receive Interview Invitation
+    │   └─→ Email contains interview details
+    │       ├─→ Date, time, location/link
+    │       └─→ Assessment link (if scheduled)
+    │
+    ├─→ Take Pre-Interview Assessment (if scheduled)
+    │   └─→ Similar to job application assessment
+    │       └─→ Questions from interview_questions table
+    │       └─→ Score recorded as second-round score
+    │
+    └─→ Attend Interview
+        │
+        ↓
+[Employer]
+    │
+    ├─→ Online Interview
+    │   ├─→ Join meeting link
+    │   ├─→ Conduct interview
+    │   └─→ Update interview status
+    │
+    ├─→ Offline Interview
+    │   ├─→ Candidate arrives at location
+    │   ├─→ Conduct interview
+    │   ├─→ Mark Attendance:
+    │   │   ├─→ Attended:
+    │   │   │   ├─→ Enter assessment score (0-100)
+    │   │   │   ├─→ Score recorded as second-round
+    │   │   │   ├─→ Interview status: COMPLETED
+    │   │   │   └─→ Confirmation email sent
+    │   │   └─→ Not Attended:
+    │   │       ├─→ Interview status: NOT_ATTENDED
+    │   │       ├─→ Application status: REJECTED
+    │   │       └─→ Rejection email sent
+    │   └─→ Update application status
+    │
+    └─→ Post-Interview Actions
+        ├─→ Send Selection Email
+        ├─→ Send Further Rounds Email
+        ├─→ Reject Application
+        └─→ Update application status
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 8: PROCTORING & SECURITY MONITORING                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[System - Proctoring Service]
+    │
+    ├─→ Initialize Proctoring
+    │   ├─→ Request webcam permission
+    │   ├─→ Start MediaStream
+    │   ├─→ Begin video recording
+    │   └─→ Start face detection
+    │
+    ├─→ Monitor During Exam
+    │   ├─→ Face Detection:
+    │   │   ├─→ No face detected → Warning logged
+    │   │   ├─→ Multiple faces → Violation logged
+    │   │   └─→ Face too small → Warning logged
+    │   │
+    │   ├─→ Tab Switch Detection:
+    │   │   ├─→ 1st switch → Warning shown
+    │   │   ├─→ 2nd switch → Final warning
+    │   │   └─→ 3rd switch → Test terminated
+    │   │
+    │   └─→ Video Recording:
+    │       ├─→ Capture video chunks (every 10-30 seconds)
+    │       ├─→ Encrypt each chunk (AES-GCM)
+    │       └─→ Store encrypted blobs
+    │
+    ├─→ Log Events
+    │   └─→ Events stored in proctor_events table
+    │       Format: test_id#event_type#timestamp
+    │       Types: TAB_SWITCH, NO_FACE, MULTIPLE_FACE, TERMINATED
+    │
+    └─→ Calculate Risk Level
+        ├─→ LOW: No violations
+        ├─→ MEDIUM: 1-2 warnings
+        ├─→ HIGH: Multiple violations
+        └─→ CRITICAL: Test terminated
+
+[Employer]
+    │
+    ├─→ View Proctoring Video
+    │   └─→ Access /employer/video/<test_id>
+    │       ├─→ System decrypts video chunks
+    │       ├─→ Combines into video stream
+    │       └─→ Displays in secure player
+    │
+    └─→ Review Proctoring Events
+        └─→ See all violations and warnings
+            └─→ Use for decision making
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 9: FINAL SELECTION & OFFER MANAGEMENT                             │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Employer]
+    │
+    ├─→ Review All Candidate Data
+    │   ├─→ Assessment scores (first round, second round)
+    │   ├─→ AI fit score
+    │   ├─→ Proctoring risk level
+    │   ├─→ Interview performance
+    │   └─→ Resume and profile
+    │
+    ├─→ Make Selection Decision
+    │   ├─→ Send Selection Email
+    │   │   └─→ Application status: SELECTED
+    │   │   └─→ Email with offer details
+    │   │
+    │   ├─→ Send Further Rounds Email
+    │   │   └─→ Application status: UNDER_REVIEW
+    │   │   └─→ Additional interview scheduled
+    │   │
+    │   └─→ Reject Application
+    │       └─→ Application status: REJECTED
+    │       └─→ Rejection email sent
+    │
+    ├─→ Send Offer (if selected)
+    │   └─→ Application status: OFFER_SENT
+    │       Format: application_id#offer_details#OFFER_SENT#timestamp
+    │
+    └─→ Close Job (when hiring complete)
+        └─→ Job status: OPEN → CLOSED
+            └─→ All pending applications: REJECTED
+            └─→ Job no longer visible to employees
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ PHASE 10: ADMIN OVERSIGHT & SYSTEM MANAGEMENT                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+[Admin]
+    │
+    ├─→ User Management
+    │   ├─→ View all employers
+    │   ├─→ Approve/block employers
+    │   ├─→ View all employees
+    │   ├─→ Block/unblock users
+    │   └─→ Monitor user activity
+    │
+    ├─→ System Monitoring
+    │   ├─→ View system statistics
+    │   ├─→ Monitor assessment completion rates
+    │   ├─→ Track proctoring violations
+    │   └─→ Review fraud cases
+    │
+    ├─→ Platform Configuration
+    │   ├─→ Manage system settings
+    │   ├─→ Configure AI providers
+    │   └─→ Set security policies
+    │
+    └─→ Reports & Analytics
+        ├─→ User activity reports
+        ├─→ Assessment statistics
+        └─→ System performance metrics
+
+================================================================================
+EMPLOYEE WORKFLOW (Parallel Process)
+================================================================================
+
+[Employee]
+    │
+    ├─→ Register Account
+    │   └─→ Complete profile with domain and skills
+    │
+    ├─→ Browse Jobs
+    │   └─→ Filter by domain, location, experience
+    │
+    ├─→ Apply for Jobs
+    │   └─→ Submit applications
+    │       └─→ Track application status
+    │
+    ├─→ Take Assessments
+    │   ├─→ Receive assessment links via email
+    │   ├─→ Complete proctored tests
+    │   └─→ View test results
+    │
+    ├─→ Attend Interviews
+    │   ├─→ Receive interview invitations
+    │   ├─→ Take interview assessments (if scheduled)
+    │   └─→ Attend online/offline interviews
+    │
+    ├─→ Track Applications
+    │   └─→ View application timeline
+    │       └─→ See status updates
+    │       └─→ View assessment scores
+    │
+    └─→ View Performance
+        └─→ Access dashboard analytics
+            ├─→ Recent test scores
+            ├─→ Application statistics
+            └─→ Performance trends
+
+================================================================================
+EMPLOYER WORKFLOW (Parallel Process)
+================================================================================
+
+[Employer]
+    │
+    ├─→ Register & Get Approved
+    │   └─→ Wait for admin approval
+    │
+    ├─→ Post Jobs
+    │   └─→ Create job postings with test configuration
+    │
+    ├─→ Manage Question Bank
+    │   ├─→ Add custom questions
+    │   ├─→ Edit/delete questions
+    │   └─→ Create custom domains
+    │
+    ├─→ Review Applications
+    │   └─→ View candidate profiles and scores
+    │
+    ├─→ Schedule Interviews
+    │   ├─→ Online or offline
+    │   ├─→ Configure assessments
+    │   └─→ Generate AI questions
+    │
+    ├─→ Conduct Interviews
+    │   ├─→ Mark attendance (offline)
+    │   ├─→ Enter assessment scores
+    │   └─→ Update application status
+    │
+    ├─→ Review Proctoring
+    │   └─→ View proctoring videos and events
+    │
+    └─→ Make Hiring Decisions
+        ├─→ Select candidates
+        ├─→ Send offers
+        └─→ Close job postings
+
+================================================================================
+STATUS PROGRESSION WORKFLOW
+================================================================================
+
+EMPLOYER STATUS:
+    PENDING → APPROVED / BLOCKED
+        ↓
+    APPROVED → Can post jobs
+
+EMPLOYEE STATUS:
+    ACTIVE → Can browse and apply
+
+JOB STATUS:
+    OPEN → CLOSED
+        ↓
+    CLOSED → No new applications accepted
+
+APPLICATION STATUS:
+    APPLIED → UNDER_REVIEW → SHORTLISTED → SELECTED → OFFER_SENT
+        ↓
+    APPLIED → UNDER_REVIEW → REJECTED
+        ↓
+    APPLIED → UNDER_REVIEW → SHORTLISTED → REJECTED
+
+TEST STATUS:
+    NOT_STARTED → IN_PROGRESS → COMPLETED / TERMINATED
+        ↓
+    COMPLETED → Score calculated
+        ↓
+    TERMINATED → Due to proctoring violations
+
+INTERVIEW STATUS:
+    SCHEDULED → COMPLETED / NOT_ATTENDED
+        ↓
+    COMPLETED → Assessment score recorded
+        ↓
+    NOT_ATTENDED → Application rejected
+
+QUESTION GENERATION STATUS:
+    AI Request → Generating → Completed / Failed
+        ↓
+    Completed → Questions stored
+        ↓
+    Failed → Fallback to question bank
+
+PROCTORING RISK LEVEL:
+    LOW → MEDIUM → HIGH → CRITICAL
+        ↓
+    Based on violations detected
+
+================================================================================
+KEY WORKFLOW RULES
+================================================================================
+
+1. REGISTRATION RULES:
+   - Employers require admin approval before access
+   - Employees get immediate access after registration
+   - Duplicate emails/usernames not allowed
+   - Blocked users cannot access system
+
+2. JOB POSTING RULES:
+   - Only approved employers can post jobs
+   - Jobs must have test configuration
+   - Closed jobs cannot receive new applications
+   - Jobs can be closed by employer
+
+3. APPLICATION RULES:
+   - Employees can apply to multiple jobs
+   - One application per job per employee
+   - Application creates test automatically
+   - Test token expires in 24 hours
+
+4. ASSESSMENT RULES:
+   - Test can only be taken once
+   - Token must be valid and not expired
+   - Test status must be NOT_STARTED
+   - Questions are randomized for each test
+
+5. QUESTION RULES:
+   - Questions selected: 70% domain-specific, 30% general
+   - Questions randomized before display
+   - Previously used questions excluded (when possible)
+   - AI questions stored for reuse
+
+6. PROCTORING RULES:
+   - Webcam required for proctored tests
+   - 2 tab-switch warnings allowed
+   - 3rd tab switch terminates test
+   - Video encrypted and stored securely
+
+7. INTERVIEW RULES:
+   - Interviews can be online or offline
+   - Interview token expires in 24 hours
+   - Offline interviews require manual score entry
+   - Assessment can be scheduled with interview
+
+8. SCORING RULES:
+   - Score = (correct / total) * 100
+   - AI fit score calculated separately
+   - Multiple assessment scores tracked
+   - Scores cannot be modified after submission
+
+9. SELECTION RULES:
+   - Employer can select/reject at any stage
+   - Selection triggers email notification
+   - Offer can be sent after selection
+   - Rejection updates application status
+
+10. QUESTION BANK RULES:
+    - Employers can add custom questions
+    - Questions can be edited if not used
+    - Questions can be deleted if not in tests
+    - Custom domains can be created
+
+================================================================================
+SYSTEM INTEGRATION POINTS
+================================================================================
+
+1. DATABASE INTEGRATION:
+   - SQLite3 database for data storage
+   - Encrypted video storage (BLOB)
+   - Transaction management
+   - Foreign key constraints
+
+2. FLASK APPLICATION:
+   - Handles all HTTP requests
+   - Manages user sessions
+   - Processes form submissions
+   - Renders HTML templates
+   - Blueprint-based modular architecture
+
+3. AI SERVICE INTEGRATION:
+   - OpenAI API (primary)
+   - Hugging Face API (fallback)
+   - Question generation service
+   - Fit score calculation service
+
+4. EMAIL SERVICE:
+   - SMTP integration
+   - Template-based emails
+   - HTML formatting
+   - Attachment support
+
+5. PROCTORING SERVICE:
+   - MediaDevices API (webcam)
+   - Video recording (MediaRecorder)
+   - Face detection (OpenCV)
+   - Encryption service (AES-GCM)
+
+6. FRONTEND:
+   - HTML templates with Jinja2
+   - CSS for styling
+   - JavaScript for interactivity
+   - Chart.js for visualizations
+================================================================================
+END OF WORKFLOW DOCUMENTATION
+================================================================================
+
+

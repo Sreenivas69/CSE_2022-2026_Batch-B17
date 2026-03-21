@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test - {{ interview.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">📋</span>Assessment Test</h2>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📋 Assessment Test Details</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Assessment Test Information</h3>
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <p><strong>Job Title:</strong> {{ interview.title }}</p>
+            <p><strong>Company:</strong> {{ interview.company_name }}</p>
+            {% if interview.interview_date %}
+              {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+              <p><strong>Date:</strong> {{ interview_dt[0] }}</p>
+              <p><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+            {% else %}
+              <p><strong>Date:</strong> N/A</p>
+              <p><strong>Time:</strong> N/A</p>
+            {% endif %}
+            <p><strong>Status:</strong> 
+              {% if interview.status == 'SCHEDULED' %}
+                <span class="pill pill-info">Scheduled</span>
+              {% elif interview.status == 'COMPLETED' %}
+                <span class="pill pill-success">Completed</span>
+              {% elif interview.status == 'CANCELLED' %}
+                <span class="pill pill-error">Cancelled</span>
+              {% else %}
+                <span class="pill pill-info">{{ interview.status }}</span>
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            {% if interview.notes %}
+              <p><strong>Additional Notes:</strong></p>
+              <p class="muted">{{ interview.notes }}</p>
+            {% endif %}
+          </div>
+        </div>
+        
+        <div style="background: #e3f2fd; padding: 16px; border-radius: 8px; margin-top: 16px;">
+          <p><strong>ℹ️ Note:</strong> To access full assessment test features and join the assessment test, please <a href="/login">log in</a> to your account.</p>
+        </div>
+        
+        <div class="form-actions" style="margin-top: 16px;">
+          <a class="btn" href="/login" style="background: #0f7bda;">Login to Join Assessment Test</a>
+          <a class="btn-secondary btn" href="/">Go to Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

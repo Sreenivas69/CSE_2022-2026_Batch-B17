@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Technical Review System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Technical Review System</h2>
+    <div class="nav">
+      <a href="/login">Login</a>
+      <a href="/employer/register">Employer Sign Up</a>
+      <a href="/employee/register">Employee Sign Up</a>
+      <a href="/admin/login">Admin</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="hero card">
+        <h1><span class="icon">🤖</span>AI-assisted Technical Review Platform</h1>
+        <p class="muted">End-to-end hiring: job posts, proctored MCQs, AI fit scoring, and fraud-aware proctoring.</p>
+        <div class="spacer"></div>
+        <div class="form-actions center">
+          <a class="btn" href="/employer/register">Get Started as Employer</a>
+          <a class="btn-secondary btn" href="/employee/register">Join as Candidate</a>
+        </div>
+      </div>
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">🏢</span>Employers</h3>
+          <p class="muted">Publish roles, set MCQ parameters, review scores, AI fit, and proctoring risk in one view.</p>
+          <a class="btn-secondary btn" href="/employer/dashboard">Go to Dashboard</a>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">🎯</span>Candidates</h3>
+          <p class="muted">Discover jobs tailored to your domain, take secure exams, and track application status.</p>
+          <a class="btn-secondary btn" href="/employee/dashboard">Your Space</a>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">🛡️</span>Admins</h3>
+          <p class="muted">Approve employers, enforce policies, and monitor violations with live integrity insights.</p>
+          <a class="btn-secondary btn" href="/admin/login">Admin Login</a>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3><span class="icon badge">🔒</span>Security & Proctoring</h3>
+          <p class="muted">Tab-switch detection, encrypted video chunks, and termination on repeated violations keep assessments fair.</p>
+          <p class="muted">AES-GCM encryption safeguards stored proctoring sessions.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✨</span>AI Assistance</h3>
+          <p class="muted">AI fit scoring summarizes candidate-job alignment. MCQ variant generation keeps question pools fresh.</p>
+          <p class="muted">Lightweight models run with CPU-friendly defaults or optional Hugging Face token.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Request Documents</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">📄</span>Request Documents</h3>
+        <small>Request required documents from {{ application.candidate_name }} for {{ application.title }}</small>
+      </div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <form method="POST">
+          <div class="form-group">
+            <label for="documents">
+              <strong>Required Documents</strong>
+              <small style="display: block; color: #666; margin-top: 4px;">
+                Enter document names, one per line or separated by commas (e.g., "Resume", "ID Proof", "Educational Certificates", "Experience Letter")
+              </small>
+            </label>
+            <textarea 
+              id="documents" 
+              name="documents" 
+              rows="8" 
+              class="form-control" 
+              placeholder="Resume&#10;ID Proof&#10;Educational Certificates&#10;Experience Letter&#10;Passport Size Photo"
+              required>{% if existing_request %}{{ existing_request.requested_documents }}{% endif %}</textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              {% if existing_request %}Update{% else %}Send{% endif %} Document Request
+            </button>
+            <a href="/employer/applications/{{ application.id }}" class="btn" style="background: #666;">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+
+      {% if existing_request %}
+      <div class="card" style="margin-top: 24px; background: #f0f7ff;">
+        <h4 style="margin-top: 0;"><span class="icon">ℹ️</span>Current Request</h4>
+        <p><strong>Requested At:</strong> {{ existing_request.requested_at }}</p>
+        <p><strong>Status:</strong> {{ existing_request.status }}</p>
+        <p><strong>Documents:</strong></p>
+        <ul>
+          {% for doc in requested_docs %}
+          <li>{{ doc }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+
+

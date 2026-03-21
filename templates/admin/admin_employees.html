@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employees</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard">📊 Overview</a>
+      <a href="/admin/companies">🏢 Employers</a>
+      <a href="/admin/employees" class="active">👥 Employees</a>
+      <a href="/admin/proctoring_sessions">🔍 Proctoring</a>
+      <a href="/admin/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <h3><span class="icon badge">👥</span>Employee Directory</h3>
+        <p class="muted">Monitor candidate accounts, block duplicates or fraud signals, and reinstate when issues are cleared.</p>
+        <table>
+          <tr><th>Name</th><th>Email</th><th>Status</th><th>Domain</th><th>Actions</th></tr>
+          {% for e in employees %}
+          <tr>
+            <td>{{ e.name }}</td>
+            <td>{{ e.email }}</td>
+            <td>
+              {% if e.status == 'ACTIVE' %}
+                <span class="pill pill-success">Active</span>
+              {% else %}
+                <span class="pill pill-error">Blocked</span>
+              {% endif %}
+            </td>
+            <td>{{ e.domain }}</td>
+            <td class="table-actions">
+              <form method="post">
+                <input type="hidden" name="employee_id" value="{{ e.id }}">
+                <button name="action" value="block" class="btn-secondary">Block</button>
+              </form>
+              <form method="post">
+                <input type="hidden" name="employee_id" value="{{ e.id }}">
+                <button name="action" value="unblock">Unblock</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

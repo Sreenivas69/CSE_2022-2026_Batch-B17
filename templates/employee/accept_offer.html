@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Accept Offer - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications" class="active">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card">
+        <h3><span class="icon badge">✅</span>Accept Job Offer</h3>
+        <p class="muted">Please confirm that you want to accept this job offer.</p>
+        
+        <div style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%); color: white; padding: 20px; border-radius: 12px; margin-top: 16px;">
+          <h4 style="margin: 0; color: white;">📋 Offer Summary</h4>
+          <div style="margin-top: 16px;">
+            <p><strong>Position:</strong> {{ application.title }}</p>
+            <p><strong>Company:</strong> {{ application.company_name }}</p>
+            <p><strong>Joining Date:</strong> {{ application.offer_joining_date or 'N/A' }}</p>
+            <p><strong>CTC (Cost to Company):</strong> {{ application.offer_ctc or 'N/A' }}</p>
+          </div>
+        </div>
+
+        <form method="post" style="margin-top: 24px;">
+          <div style="background: #fff3cd; border-left: 4px solid #e67e22; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
+            <p style="margin: 0; color: #856404;">
+              <strong>⚠️ Confirmation:</strong> By accepting this offer, you confirm that you agree to the terms and conditions mentioned in the offer letter. The employer will be notified of your acceptance.
+            </p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+              ✅ Confirm Acceptance
+            </button>
+            <a class="btn-secondary btn" href="/employee/applications">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employee Register</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Employee Sign Up</h2>
+    <div class="nav">
+      <a href="/">Home</a>
+      <a href="/login">Login</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="card" style="max-width: 520px; margin: 0 auto;">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="flash-messages">
+              {% for message in messages %}
+                {% if "registered" in message.lower() or "success" in message.lower() %}
+                  <div class="flash flash-success">
+                    <span class="icon">✅</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% elif "failed" in message.lower() or "error" in message.lower() or "invalid" in message.lower() %}
+                  <div class="flash flash-error">
+                    <span class="icon">❌</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% else %}
+                  <div class="flash flash-info">
+                    <span class="icon">ℹ️</span>
+                    <span>{{ message }}</span>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <h3><span class="icon badge">🎯</span>Create your candidate profile</h3>
+        <p class="muted">Apply to jobs, take secure proctored tests, and track your results and status.</p>
+        <form method="post">
+          <label><span class="icon">🪪</span>Username</label><input name="username" required>
+          <label><span class="icon">👤</span>Full Name</label><input name="full_name" required>
+          <label><span class="icon">📧</span>Email</label><input name="email" required>
+          <label><span class="icon">📱</span>Mobile</label><input name="mobile" required>
+          <label><span class="icon">🔒</span>Password</label><input type="password" name="password" required>
+          <div class="form-actions">
+            <button type="submit">Register</button>
+            <a class="btn-secondary btn" href="/login">Already registered?</a>
+          </div>
+        </form>
+        <div class="spacer"></div>
+        <p class="muted center">Use a valid email to receive your test links and status updates.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Upload Documents</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/applications">📥 Applications</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">📄</span>Upload Documents</h3>
+        <small>Upload required documents for {{ application.title }}</small>
+      </div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "uploaded" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Required Documents</h3>
+        <p class="muted">Please upload the following documents. All files must be in PDF, DOC, or DOCX format and should not exceed 5MB each.</p>
+        
+        <form method="POST" enctype="multipart/form-data">
+          {% for doc_name in requested_docs %}
+          <div class="form-group" style="margin-bottom: 24px; padding: 16px; background: #f9f9f9; border-radius: 8px; border: 1px solid #e0e0e0;">
+            <label for="document_{{ doc_name.replace(' ', '_').lower() }}" style="display: block; margin-bottom: 8px;">
+              <strong>{{ doc_name }}</strong>
+              {% if doc_name in uploaded_map %}
+              <span style="color: #0f9d58; margin-left: 8px;">✅ Uploaded</span>
+              <small style="display: block; color: #666; margin-top: 4px;">
+                Current file: {{ uploaded_map[doc_name].file_name }} 
+                (Uploaded: {{ uploaded_map[doc_name].uploaded_at }})
+              </small>
+              {% else %}
+              <span style="color: #e67e22; margin-left: 8px;">⏳ Pending</span>
+              {% endif %}
+            </label>
+            <input 
+              type="file" 
+              id="document_{{ doc_name.replace(' ', '_').lower() }}" 
+              name="document_{{ doc_name.replace(' ', '_').lower() }}" 
+              accept=".pdf,.doc,.docx"
+              class="form-control"
+              {% if doc_name in uploaded_map %}
+              style="border: 2px dashed #0f9d58;"
+              {% endif %}
+            >
+            <small style="display: block; color: #666; margin-top: 4px;">
+              Accepted formats: PDF, DOC, DOCX | Max size: 5MB
+            </small>
+          </div>
+          {% endfor %}
+
+          <div class="form-actions" style="margin-top: 24px;">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              📤 Upload Documents
+            </button>
+            <a href="/employee/applications" class="btn" style="background: #666;">
+              Back to Applications
+            </a>
+          </div>
+        </form>
+      </div>
+
+      {% if uploaded_map %}
+      <div class="card" style="margin-top: 24px; background: #f0f7ff;">
+        <h4 style="margin-top: 0;"><span class="icon">📦</span>Uploaded Documents</h4>
+        <ul>
+          {% for doc_name, upload in uploaded_map.items() %}
+          <li>
+            <strong>{{ doc_name }}:</strong> {{ upload.file_name }}
+            <small style="color: #666;">({{ upload.uploaded_at }})</small>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+
+

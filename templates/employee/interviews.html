@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Tests - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews" class="active">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📋 Your Assessment Tests</h3>
+        <small>View all your scheduled assessment tests and access assessment test links.</small>
+      </div>
+
+      {% if interviews %}
+        <div class="card">
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+            {% for interview in interviews %}
+              <tr>
+                <td><strong>{{ interview.title }}</strong></td>
+                <td>{{ interview.company_name }}</td>
+                {% if interview.interview_date %}
+                  {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+                  <td>{{ interview_dt[0] }}</td>
+                  <td>{{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</td>
+                {% else %}
+                  <td>N/A</td>
+                  <td>N/A</td>
+                {% endif %}
+                <td>
+                  {% if interview.status == 'SCHEDULED' %}
+                    <span class="pill pill-info">Scheduled</span>
+                  {% elif interview.status == 'COMPLETED' %}
+                    <span class="pill pill-success">Completed</span>
+                  {% elif interview.status == 'CANCELLED' %}
+                    <span class="pill pill-error">Cancelled</span>
+                  {% else %}
+                    <span class="pill pill-info">{{ interview.status }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a class="btn-secondary btn" href="/employee/interviews/{{ interview.token }}" style="padding: 6px 12px; font-size: 12px;">View Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        </div>
+      {% else %}
+        <div class="card">
+          <p class="muted" style="margin-top: 16px;">No assessment tests scheduled yet. Assessment tests will appear here once employers schedule them for your applications.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+

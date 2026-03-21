@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test Details - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews" class="active">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "error" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📋 Assessment Test Details</h3>
+        <small>{{ interview.title }} - {{ interview.company_name }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Assessment Test Information</h3>
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <p><strong>Job Title:</strong> {{ interview.title }}</p>
+            <p><strong>Company:</strong> {{ interview.company_name }}</p>
+            {% if interview.interview_date %}
+              {% set interview_dt = interview.interview_date.split(' ') if ' ' in interview.interview_date else [interview.interview_date, ''] %}
+              <p><strong>Date:</strong> {{ interview_dt[0] }}</p>
+              <p><strong>Time:</strong> {{ interview_dt[1][:5] if interview_dt[1] else 'N/A' }}</p>
+            {% else %}
+              <p><strong>Date:</strong> N/A</p>
+              <p><strong>Time:</strong> N/A</p>
+            {% endif %}
+            {% if interview.expiry_at %}
+              {% set expiry_dt = interview.expiry_at.split(' ') if ' ' in interview.expiry_at else [interview.expiry_at, ''] %}
+              <p><strong>Link Expires:</strong> {{ expiry_dt[0] }} at {{ expiry_dt[1][:5] if expiry_dt[1] else 'N/A' }}</p>
+            {% endif %}
+            <p><strong>Status:</strong> 
+              {% if interview.status == 'SCHEDULED' %}
+                <span class="pill pill-info">Scheduled</span>
+              {% elif interview.status == 'COMPLETED' %}
+                <span class="pill pill-success">Completed</span>
+              {% elif interview.status == 'CANCELLED' %}
+                <span class="pill pill-error">Cancelled</span>
+              {% else %}
+                <span class="pill pill-info">{{ interview.status }}</span>
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            {% if interview.notes %}
+              <p><strong>Additional Notes:</strong></p>
+              <p class="muted">{{ interview.notes }}</p>
+            {% endif %}
+          </div>
+        </div>
+        
+        {% if interview.interview_link %}
+          {% if interview.status == 'COMPLETED' %}
+            <div style="background: #e8f5e9; border-left: 4px solid #0f9d58; padding: 16px; border-radius: 8px; margin-top: 16px;">
+              <p><strong style="color: #0f9d58;">✅ Assessment Test Completed</strong></p>
+              <p style="color: #2e7d32; margin: 8px 0;">Your assessment test for {{ interview.title }} at {{ interview.company_name }} has already been completed. You cannot retake the assessment test.</p>
+              <p style="color: #2e7d32; margin: 8px 0;">Please wait for further communication from the employer regarding your application status.</p>
+            </div>
+          {% elif is_expired %}
+            <div style="background: #ffebee; border-left: 4px solid #d93025; padding: 16px; border-radius: 8px; margin-top: 16px;">
+              <p><strong style="color: #d93025;">⏰ Assessment Test Link Expired</strong></p>
+              <p style="color: #c62828; margin: 8px 0;">This assessment test link has expired. Please contact the employer for a new link.</p>
+            </div>
+          {% else %}
+            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; margin-top: 16px;">
+              <p><strong>📹 Assessment Test Link:</strong></p>
+              <p style="word-break: break-all; margin: 8px 0;">
+                <a href="{{ interview.interview_link }}" style="color: #0f9d58; font-weight: bold;">{{ interview.interview_link }}</a>
+              </p>
+              <p class="muted" style="margin-top: 8px;">Click the button below to join your assessment test. You'll see instructions first, then proceed to the assessment test.</p>
+              {% if interview.expiry_at %}
+                {% set expiry_dt = interview.expiry_at.split(' ') if ' ' in interview.expiry_at else [interview.expiry_at, ''] %}
+                <p class="muted" style="margin-top: 4px; font-size: 12px;">⚠️ Link expires on {{ expiry_dt[0] }} at {{ expiry_dt[1][:5] if expiry_dt[1] else 'N/A' }}</p>
+              {% endif %}
+              <div class="form-actions" style="margin-top: 16px;">
+                <a class="btn" href="/interviews/{{ interview.token }}" style="background: #0f9d58;">
+                  🚀 Join Assessment Test
+                </a>
+              </div>
+            </div>
+          {% endif %}
+        {% endif %}
+        
+        <div class="form-actions" style="margin-top: 16px;">
+          <a class="btn-secondary btn" href="/employee/interviews">Back to Assessment Tests</a>
+        </div>
+      </div>
+
+      <!-- Test Results and Feedback (shown after exam completion) -->
+      {% if interview.status == 'COMPLETED' and test_results %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">📊</span>Assessment Test Results</h3>
+        
+        <!-- Score Summary -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; margin-top: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+            <div>
+              <h4 style="margin: 0; color: white; font-size: 20px;">Your Performance</h4>
+              <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9);">
+                {% if not interview.interview_link %}
+                  Offline Assessment Score
+                {% else %}
+                  Detailed assessment results
+                {% endif %}
+              </p>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 14px; margin-bottom: 4px; color: rgba(255,255,255,0.9);">Your Score</div>
+              <div style="font-size: 48px; font-weight: 700; color: white;">{{ test_results.score }}%</div>
+              {% if interview.interview_link and test_results.total_questions %}
+                <div style="font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 4px;">
+                  {{ test_results.correct_answers }} / {{ test_results.total_questions }} correct
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- For offline assessments, show only the score -->
+        {% if not interview.interview_link %}
+          <div style="background: #fff3e0; border-left: 4px solid #f57c00; padding: 16px; border-radius: 8px; margin-top: 16px;">
+            <p style="margin: 0; color: #e65100; font-size: 14px;">
+              <strong>ℹ️ Note:</strong> This was an offline assessment. Only the final score is available. Please wait for further communication from the employer regarding your application status.
+            </p>
+          </div>
+        {% else %}
+          <!-- Online assessment - show full details -->
+          <!-- AI Summary -->
+          {% if test_results.ai_summary %}
+          <div style="background: #f0f7ff; border-left: 4px solid #0f7bda; padding: 16px; border-radius: 8px; margin-top: 16px;">
+            <h4 style="margin-top: 0; color: #0d47a1;"><span class="icon badge">🤖</span>AI Assessment Summary</h4>
+            <p style="margin: 8px 0 0 0; color: #1565c0; line-height: 1.6;">{{ test_results.ai_summary }}</p>
+          </div>
+          {% endif %}
+
+          <!-- Overall Feedback -->
+          {% if test_feedback %}
+          <div style="background: #e8f5e9; border-left: 4px solid #0f9d58; padding: 16px; border-radius: 8px; margin-top: 16px;">
+            <h4 style="margin-top: 0; color: #2e7d32;"><span class="icon badge">💬</span>Your Feedback</h4>
+            <div class="grid two" style="margin-top: 12px;">
+              <div>
+                <p><strong>Overall Rating:</strong> {{ '⭐' * test_feedback.overall_rating }} ({{ test_feedback.overall_rating }}/5)</p>
+                <p><strong>Difficulty:</strong> {{ test_feedback.difficulty_rating }}/5</p>
+              </div>
+              <div>
+                <p><strong>Clarity:</strong> {{ test_feedback.clarity_rating }}/5</p>
+                <p><strong>Relevance:</strong> {{ test_feedback.relevance_rating }}/5</p>
+              </div>
+            </div>
+            {% if test_feedback.comments %}
+            <div style="margin-top: 12px;">
+              <strong>Your Comments:</strong>
+              <p style="margin-top: 8px; color: #4a5672;">{{ test_feedback.comments }}</p>
+            </div>
+            {% endif %}
+            {% if test_feedback.suggestions %}
+            <div style="margin-top: 12px;">
+              <strong>Your Suggestions:</strong>
+              <p style="margin-top: 8px; color: #4a5672;">{{ test_feedback.suggestions }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <!-- Questions and Answers -->
+          {% if test_results.questions %}
+          <div style="margin-top: 24px;">
+            <h4 style="margin-bottom: 16px; color: #1d2a4a;">📝 Questions & Answers</h4>
+            <p class="muted" style="margin-bottom: 20px;">Review your answers and see the correct solutions with detailed feedback.</p>
+            
+            {% for question in test_results.questions %}
+            <div style="padding: 20px; border: 2px solid {% if question.is_correct %}#c8e6c9{% else %}#ffcdd2{% endif %}; border-radius: 12px; margin-bottom: 16px; background: {% if question.is_correct %}#f1f8f4{% else %}#fff5f5{% endif %};">
+              <div style="display: flex; align-items: start; gap: 16px; margin-bottom: 16px;">
+                <div style="background: {% if question.is_correct %}#4caf50{% else %}#f44336{% endif %}; color: white; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0;">
+                  {{ loop.index }}
+                </div>
+                <div style="flex: 1;">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                    <h4 style="margin: 0; color: #1d2a4a; font-size: 18px;">{{ question.question_text }}</h4>
+                    <span class="pill {% if question.is_correct %}pill-success{% else %}pill-error{% endif %}" style="flex-shrink: 0; margin-left: 12px;">
+                      {% if question.is_correct %}✓ Correct{% else %}✗ Incorrect{% endif %}
+                    </span>
+                  </div>
+                  
+                  <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                      <div>
+                        <strong style="color: #666; font-size: 12px; text-transform: uppercase;">Your Answer:</strong>
+                        <div style="margin-top: 8px; font-size: 16px; color: #1d2a4a;">
+                          {% if question.selected_option %}
+                            <strong style="color: {% if question.is_correct %}#0f9d58{% else %}#d93025{% endif %};">{{ question.selected_option }})</strong> 
+                            {% if question.selected_option == 'A' %}{{ question.option_a }}
+                            {% elif question.selected_option == 'B' %}{{ question.option_b }}
+                            {% elif question.selected_option == 'C' %}{{ question.option_c }}
+                            {% elif question.selected_option == 'D' %}{{ question.option_d }}
+                            {% endif %}
+                          {% else %}
+                            <span style="color: #999;">Not answered</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <div>
+                        <strong style="color: #666; font-size: 12px; text-transform: uppercase;">Correct Answer:</strong>
+                        <div style="margin-top: 8px; font-size: 16px; color: #0f9d58;">
+                          <strong>{{ question.correct_option }})</strong> 
+                          {% if question.correct_option == 'A' %}{{ question.option_a }}
+                          {% elif question.correct_option == 'B' %}{{ question.option_b }}
+                          {% elif question.correct_option == 'C' %}{{ question.option_c }}
+                          {% elif question.correct_option == 'D' %}{{ question.option_d }}
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {% if question.feedback %}
+                  <div style="background: #e3f2fd; border-left: 4px solid #0f7bda; padding: 12px; border-radius: 8px; margin-top: 12px;">
+                    <strong style="color: #0d47a1; font-size: 14px;">💡 Your Feedback:</strong>
+                    <p style="margin: 8px 0 0 0; color: #1565c0; font-size: 14px; line-height: 1.6;">{{ question.feedback }}</p>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard" class="active">📊 Overview</a>
+      <a href="/admin/companies">🏢 Employers</a>
+      <a href="/admin/employees">👥 Employees</a>
+      <a href="/admin/proctoring_sessions">🔍 Proctoring</a>
+      <a href="/admin/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;">📊 System Overview</h3>
+        <small>Monitor system activity, user management, and test performance across the platform.</small>
+      </div>
+
+      <!-- Test Statistics -->
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">📝</span>Total Tests</h3>
+          <p class="metric-value">{{ "{:,}".format(total_tests) }}</p>
+          <p class="muted">All tests created in the system</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">✅</span>Completed</h3>
+          <p class="metric-value">{{ "{:,}".format(completed_tests) }}</p>
+          <p class="muted">Successfully finished tests</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📈</span>Average Score</h3>
+          <p class="metric-value">{{ avg_score }}%</p>
+          <p class="muted">Across all completed tests</p>
+        </div>
+      </div>
+
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">🔄</span>Active Tests</h3>
+          <p class="metric-value">{{ "{:,}".format(active_tests) }}</p>
+          <p class="muted">Currently in progress</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📅</span>Tests Today</h3>
+          <p class="metric-value">{{ "{:,}".format(tests_today) }}</p>
+          <p class="muted">Launched today</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">⚠️</span>Violations (24h)</h3>
+          <p class="metric-value">{{ "{:,}".format(violations) }}</p>
+          <p class="muted">Proctoring violations detected</p>
+        </div>
+      </div>
+
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">❌</span>Terminated</h3>
+          <p class="metric-value">{{ "{:,}".format(terminated) }}</p>
+          <p class="muted">Tests terminated due to violations</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">⏸️</span>Not Started</h3>
+          <p class="metric-value">{{ "{:,}".format(not_started_tests) }}</p>
+          <p class="muted">Tests awaiting start</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">💼</span>Total Jobs</h3>
+          <p class="metric-value">{{ "{:,}".format(total_jobs) }}</p>
+          <p class="muted">Job postings in system</p>
+        </div>
+      </div>
+
+      <!-- User Statistics -->
+      <div class="grid three">
+        <div class="card">
+          <h3><span class="icon badge">🏢</span>Employers</h3>
+          <p class="metric-value">{{ "{:,}".format(total_employers) }}</p>
+          <div style="margin-top: 12px;">
+            <p style="margin: 4px 0;">Approved: <span class="pill pill-success">{{ "{:,}".format(approved_employers) }}</span></p>
+            <p style="margin: 4px 0;">Pending: <span class="pill pill-warn">{{ "{:,}".format(pending_employers) }}</span></p>
+          </div>
+          <p class="muted" style="margin-top: 8px;">Review pending approvals to keep pipelines flowing.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">👥</span>Employees</h3>
+          <p class="metric-value">{{ "{:,}".format(total_employees) }}</p>
+          <div style="margin-top: 12px;">
+            <p style="margin: 4px 0;">Active: <span class="pill pill-success">{{ "{:,}".format(active_employees) }}</span></p>
+            <p style="margin: 4px 0;">Blocked: <span class="pill pill-error">{{ "{:,}".format(blocked) }}</span></p>
+          </div>
+          <p class="muted" style="margin-top: 8px;">Monitor user activity and manage access.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon badge">📥</span>Applications</h3>
+          <p class="metric-value">{{ "{:,}".format(total_applications) }}</p>
+          <div style="margin-top: 12px;">
+            <p style="margin: 4px 0;">Shortlisted: <span class="pill pill-success">{{ "{:,}".format(shortlisted) }}</span></p>
+            <p style="margin: 4px 0;">Selected: <span class="pill pill-success">{{ "{:,}".format(selected) }}</span></p>
+            <p style="margin: 4px 0;">Under Review: <span class="pill pill-info">{{ "{:,}".format(under_review) }}</span></p>
+          </div>
+          <p class="muted" style="margin-top: 8px;">Track application pipeline status.</p>
+        </div>
+      </div>
+
+      <!-- Assessment Test Statistics -->
+      <div class="grid two">
+        <div class="card">
+          <h3><span class="icon badge">📋</span>Assessment Tests</h3>
+          <p class="metric-value">{{ "{:,}".format(total_interviews) }}</p>
+          <div style="margin-top: 12px;">
+            <p style="margin: 4px 0;">Scheduled: <span class="pill pill-info">{{ "{:,}".format(scheduled_interviews) }}</span></p>
+          </div>
+          <p class="muted" style="margin-top: 8px;">Monitor assessment test scheduling activity.</p>
+        </div>
+        <div class="card" style="background: linear-gradient(135deg, #1d2a4a 0%, #0f7bda 100%); color: #fff;">
+          <h3 style="color: #fff; margin-top: 0;"><span class="icon badge" style="background: rgba(255,255,255,0.2); color: #fff;">⚡</span>Quick Actions</h3>
+          <div class="form-actions" style="margin-top: 16px;">
+            <a class="btn" href="/admin/companies" style="background: rgba(255,255,255,0.2); color: #fff; border-color: rgba(255,255,255,0.3);">Manage Employers</a>
+            <a class="btn-secondary btn" href="/admin/employees" style="background: rgba(255,255,255,0.2); color: #fff; border-color: rgba(255,255,255,0.3);">Manage Employees</a>
+            <a class="btn-secondary btn" href="/admin/proctoring_sessions" style="background: rgba(255,255,255,0.2); color: #fff; border-color: rgba(255,255,255,0.3);">Proctoring Sessions</a>
+            <a class="btn-secondary btn" href="/admin/analytics" style="background: rgba(255,255,255,0.2); color: #fff; border-color: rgba(255,255,255,0.3);">View Analytics</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Apply for {{ job.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs" class="active">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">📝</span>Apply for {{ job.title }}</h3>
+        <small>{{ job.company_name }} • {{ job.location or 'Location not specified' }}</small>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Application Details</h3>
+        <p class="muted">Please provide the following information to complete your application. Fields marked with * are required.</p>
+        
+        <form method="post" enctype="multipart/form-data" style="margin-top: 20px;">
+          <div>
+            <label>Experience <span style="color: #d93025;">*</span></label>
+            <textarea name="application_experience" rows="4" required placeholder="Describe your work experience, years of experience, previous roles, and relevant projects...">{{ employee.experience if employee else '' }}</textarea>
+            <small class="muted">Years of experience, previous roles, domains, and relevant projects</small>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Skills <span style="color: #d93025;">*</span></label>
+            <textarea name="application_skills" rows="4" required placeholder="List your technical skills, programming languages, frameworks, tools, and technologies...">{{ employee.skills_text if employee else '' }}</textarea>
+            <small class="muted">Technical skills, programming languages, frameworks, platforms, tools</small>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Location <span style="color: #d93025;">*</span></label>
+            <input type="text" name="application_location" required placeholder="e.g., Bangalore, India" value="">
+            <small class="muted">Your current location or preferred work location</small>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Education</label>
+            <input type="text" name="application_education" placeholder="e.g., Bachelor's in Computer Science, MBA, etc.">
+            <small class="muted">Your educational qualifications and certifications</small>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Resume <span style="color: #d93025;">*</span></label>
+            <input type="file" name="application_resume" accept=".pdf,.doc,.docx" required>
+            <small class="muted">Upload your resume (PDF, DOC, or DOCX format, max 5MB)</small>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label>Cover Letter (Optional)</label>
+            <textarea name="application_cover_letter" rows="5" placeholder="Write a brief cover letter explaining why you're interested in this position and how you're a good fit..."></textarea>
+            <small class="muted">Optional: Explain why you're interested in this role and how you're a good fit</small>
+          </div>
+
+          <div class="form-actions" style="margin-top: 24px;">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+              ✅ Submit Application
+            </button>
+            <a class="btn-secondary btn" href="/employee/jobs/{{ job.id }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

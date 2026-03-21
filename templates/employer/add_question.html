@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Add Question - Employer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">🏢</span>Employer Dashboard</h2>
+    <div class="nav">
+      <a href="/employer/overview">📊 Overview</a>
+      <a href="/employer/jobs">💼 Jobs</a>
+      <a href="/employer/applications">📥 Applications</a>
+      <a href="/employer/questions" class="active">❓ Questions</a>
+      <a href="/employer/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash">
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">➕</span>Add New Question</h3>
+        <small>Create a new assessment question</small>
+      </div>
+
+      <div class="card">
+        <form method="POST" action="{{ url_for('employer.add_question') }}">
+          <div class="form-group">
+            <label for="domain">Domain *</label>
+            <input type="text" id="domain" name="domain" list="domain-list" required placeholder="Type or select a domain name" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
+            <datalist id="domain-list">
+              {% for domain in domains %}
+                <option value="{{ domain }}">{{ domain }}</option>
+              {% endfor %}
+            </datalist>
+            <small style="color: #666; margin-top: 5px; display: block;">
+              💡 <strong>Tip:</strong> Start typing to see suggestions, or enter a completely new domain name (e.g., "Machine Learning", "DevOps", "Cloud Computing", "Blockchain")
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="question_text">Question Text *</label>
+            <textarea id="question_text" name="question_text" rows="3" required placeholder="Enter the question..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="option_a">Option A *</label>
+            <input type="text" id="option_a" name="option_a" required placeholder="Enter option A">
+          </div>
+
+          <div class="form-group">
+            <label for="option_b">Option B *</label>
+            <input type="text" id="option_b" name="option_b" required placeholder="Enter option B">
+          </div>
+
+          <div class="form-group">
+            <label for="option_c">Option C *</label>
+            <input type="text" id="option_c" name="option_c" required placeholder="Enter option C">
+          </div>
+
+          <div class="form-group">
+            <label for="option_d">Option D *</label>
+            <input type="text" id="option_d" name="option_d" required placeholder="Enter option D">
+          </div>
+
+          <div class="form-group">
+            <label for="correct_option">Correct Option *</label>
+            <select id="correct_option" name="correct_option" required>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="difficulty">Difficulty *</label>
+            <select id="difficulty" name="difficulty" required>
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <a href="{{ url_for('employer.questions') }}" class="btn-secondary btn">Cancel</a>
+            <button type="submit" class="btn">Add Question</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

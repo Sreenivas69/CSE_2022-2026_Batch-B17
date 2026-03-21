@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Applications - Employee Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications" class="active">📜 Applications</a>
+      <a href="/employee/jobs">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() or "applied" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() or "failed" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card">
+        <h3><span class="icon badge">📜</span>Your Applications</h3>
+        <p class="muted">Detailed view of all your job applications with scores, status, and AI fit analysis.</p>
+        {% if applications %}
+          <table style="margin-top: 16px;">
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Status</th>
+              <th>Test Link</th>
+              <th>Test Score</th>
+              <th>AI Fit Score</th>
+              <th>Risk Level</th>
+              <th>Applied Date</th>
+            </tr>
+            {% for a in applications %}
+              <tr>
+                <td><strong>{{ a.title }}</strong></td>
+                <td>{{ a.company_name or 'N/A' }}</td>
+                <td>
+                  {% if a.status == 'APPLIED' %}
+                    <span class="pill pill-info">Applied</span>
+                  {% elif a.status == 'UNDER_REVIEW' %}
+                    <span class="pill pill-warn">Under Review</span>
+                  {% elif a.status == 'SHORTLISTED' %}
+                    <span class="pill pill-success">Shortlisted</span>
+                  {% elif a.status == 'REJECTED' %}
+                    <span class="pill pill-error">Rejected</span>
+                  {% elif a.status == 'OFFER_SENT' %}
+                    <span class="pill pill-success">Offer Sent - Waiting for Acceptance</span>
+                    <div style="margin-top: 8px;">
+                      <a href="/employee/offers/{{ a.id }}/view" class="btn" style="padding: 6px 12px; font-size: 12px; background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+                        View Offer
+                      </a>
+                    </div>
+                  {% elif a.status == 'SELECTED' %}
+                    <span class="pill pill-success">✅ Offer Accepted - Selected</span>
+                  {% else %}
+                    <span class="pill pill-info">{{ a.status }}</span>
+                  {% endif %}
+                  {% if a.has_document_request %}
+                  <div style="margin-top: 8px;">
+                    {% if a.documents_uploaded %}
+                    <span class="pill pill-success" style="font-size: 11px;">📄 Documents Uploaded</span>
+                    {% else %}
+                    <a href="/employee/applications/{{ a.id }}/upload-documents" class="btn" style="padding: 6px 12px; font-size: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                      📄 Upload Documents Required
+                    </a>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.test_link_status == 'active' %}
+                    <a href="{{ a.test_link }}" class="btn" style="padding: 6px 12px; font-size: 12px;">Start Test</a>
+                  {% elif a.test_link_status == 'expired' %}
+                    <span class="pill pill-error">Expired</span>
+                  {% elif a.test_link_status == 'completed' %}
+                    <span class="pill pill-success">Completed</span>
+                  {% elif a.test_link_status == 'terminated' %}
+                    <span class="pill pill-error">Terminated</span>
+                  {% elif a.test_link_status == 'offline' %}
+                    <span class="pill pill-info">Offline Interview</span>
+                  {% elif a.test_link_status == 'invalid' %}
+                    <span class="muted">Invalid</span>
+                  {% else %}
+                    <span class="muted">Not Available</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.interview_id %}
+                    {% if a.score is not none %}
+                      {% if a.score >= 80 %}
+                        <span class="pill pill-success">{{ a.score }}%</span>
+                      {% elif a.score >= 60 %}
+                        <span class="pill pill-warn">{{ a.score }}%</span>
+                      {% else %}
+                        <span class="pill pill-error">{{ a.score }}%</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="muted">Pending</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">Not Available</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.ai_fit_score is not none %}
+                    <span class="pill pill-info">{{ a.ai_fit_score }}%</span>
+                  {% else %}
+                    <span class="muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a.proctoring_risk %}
+                    {% if a.proctoring_risk == 'HIGH' %}
+                      <span class="pill pill-error">High</span>
+                    {% elif a.proctoring_risk == 'MEDIUM' %}
+                      <span class="pill pill-warn">Medium</span>
+                    {% else %}
+                      <span class="pill pill-success">Low</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td>{{ a.applied_at[:10] if a.applied_at else 'N/A' }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% else %}
+          <p class="muted" style="margin-top: 16px;">You haven't applied to any jobs yet. Browse open positions in the Jobs section and start applying!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

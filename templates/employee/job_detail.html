@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Job Details - {{ job.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👤</span>Employee Dashboard</h2>
+    <div class="nav">
+      <a href="/employee/overview">📊 Overview</a>
+      <a href="/employee/applications">📜 Applications</a>
+      <a href="/employee/jobs" class="active">💼 Jobs</a>
+      <a href="/employee/interviews">📋 Assessment Tests</a>
+      <a href="/employee/analytics">📈 Analytics</a>
+      <a href="/employee/profile">👤 Profile</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              <div class="flash flash-info">
+                <span class="icon">ℹ️</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="banner">
+        <h3 style="margin: 0 0 8px 0;"><span class="icon">💼</span>{{ job.title }}</h3>
+        <small>{{ job.company_name }} • {{ job.location or 'Location not specified' }}</small>
+      </div>
+
+      <!-- Core Job Information -->
+      <div class="card">
+        <h3><span class="icon badge">💼</span>Job Information</h3>
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <p><strong>Company:</strong> {{ job.company_name }}</p>
+            <p><strong>Location:</strong> {{ job.location or 'Not specified' }}</p>
+            <p><strong>Seniority Level:</strong> {{ job.seniority_level or 'Not specified' }}</p>
+            <p><strong>Department/Team:</strong> {{ job.department_team or 'Not specified' }}</p>
+            {% if job.reporting_manager %}
+            <p><strong>Reporting Manager:</strong> {{ job.reporting_manager }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <p><strong>Work Arrangement:</strong> {{ job.work_arrangement or 'Not specified' }}</p>
+            <p><strong>Employment Type:</strong> {{ job.employment_type or 'Not specified' }}</p>
+            {% if job.work_schedule %}
+            <p><strong>Work Schedule:</strong> {{ job.work_schedule }}</p>
+            {% endif %}
+            {% if job.salary_range %}
+            <p><strong>Salary Range:</strong> {{ job.salary_range }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Company Overview -->
+      {% if job.company_overview %}
+      <div class="card">
+        <h3><span class="icon badge">🏢</span>Company Overview</h3>
+        <p style="white-space: pre-line;">{{ job.company_overview }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Role Summary -->
+      {% if job.role_summary %}
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Role Summary</h3>
+        <p style="white-space: pre-line;">{{ job.role_summary }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Key Responsibilities -->
+      {% if job.key_responsibilities %}
+      <div class="card">
+        <h3><span class="icon badge">✅</span>Key Responsibilities</h3>
+        <div style="white-space: pre-line;">{{ job.key_responsibilities }}</div>
+      </div>
+      {% endif %}
+
+      <!-- Qualifications & Requirements -->
+      <div class="card">
+        <h3><span class="icon badge">🎓</span>Qualifications & Requirements</h3>
+        <div style="margin-top: 16px;">
+          {% if job.experience_level %}
+          <p><strong>Required Experience:</strong> {{ job.experience_level }}</p>
+          {% endif %}
+          {% if job.required_education %}
+          <p><strong>Required Education:</strong> {{ job.required_education }}</p>
+          {% endif %}
+          {% if job.required_technical_skills %}
+          <div style="margin-top: 12px;">
+            <p><strong>Required Technical Skills:</strong></p>
+            <p style="white-space: pre-line;">{{ job.required_technical_skills }}</p>
+          </div>
+          {% endif %}
+          {% if job.required_soft_skills %}
+          <div style="margin-top: 12px;">
+            <p><strong>Required Soft Skills:</strong></p>
+            <p style="white-space: pre-line;">{{ job.required_soft_skills }}</p>
+          </div>
+          {% endif %}
+          {% if job.preferred_skills %}
+          <div style="margin-top: 12px;">
+            <p><strong>Preferred Skills:</strong></p>
+            <p style="white-space: pre-line;">{{ job.preferred_skills }}</p>
+          </div>
+          {% endif %}
+          {% if job.required_skills %}
+          <div style="margin-top: 12px;">
+            <p><strong>Domain/Skills:</strong> {{ job.required_skills }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Benefits -->
+      {% if job.benefits %}
+      <div class="card">
+        <h3><span class="icon badge">💰</span>Compensation & Benefits</h3>
+        <div style="white-space: pre-line;">{{ job.benefits }}</div>
+      </div>
+      {% endif %}
+
+      <!-- Application Process -->
+      {% if job.application_materials or job.hiring_process or job.contact_info %}
+      <div class="card">
+        <h3><span class="icon badge">📋</span>Application Process</h3>
+        <div style="margin-top: 16px;">
+          {% if job.application_materials %}
+          <div style="margin-bottom: 12px;">
+            <p><strong>Application Materials Required:</strong></p>
+            <p style="white-space: pre-line;">{{ job.application_materials }}</p>
+          </div>
+          {% endif %}
+          {% if job.hiring_process %}
+          <div style="margin-bottom: 12px;">
+            <p><strong>Hiring Process:</strong></p>
+            <p style="white-space: pre-line;">{{ job.hiring_process }}</p>
+          </div>
+          {% endif %}
+          {% if job.contact_info %}
+          <p><strong>Contact Information:</strong> {{ job.contact_info }}</p>
+          {% endif %}
+          {% if job.application_deadline %}
+          <p><strong>Application Deadline:</strong> {{ job.application_deadline }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Additional Description -->
+      {% if job.description %}
+      <div class="card">
+        <h3><span class="icon badge">📝</span>Additional Details</h3>
+        <p style="white-space: pre-line;">{{ job.description }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Action Buttons -->
+      <div class="form-actions" style="margin-top: 24px;">
+        {% if is_applied %}
+          {% if application_status == 'APPLIED' %}
+            <span class="pill pill-info" style="padding: 12px 20px; font-size: 14px;">✅ Application Submitted</span>
+          {% elif application_status == 'SHORTLISTED' %}
+            <span class="pill pill-success" style="padding: 12px 20px; font-size: 14px;">⭐ Shortlisted</span>
+          {% elif application_status == 'SELECTED' %}
+            <span class="pill pill-success" style="padding: 12px 20px; font-size: 14px;">🎉 Selected</span>
+          {% elif application_status == 'REJECTED' %}
+            <span class="pill pill-error" style="padding: 12px 20px; font-size: 14px;">❌ Application Rejected</span>
+          {% else %}
+            <span class="pill pill-info" style="padding: 12px 20px; font-size: 14px;">Status: {{ application_status }}</span>
+          {% endif %}
+        {% else %}
+          <a class="btn" href="/employee/jobs/{{ job.id }}/apply" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+            📝 Apply for this Job
+          </a>
+        {% endif %}
+        <a class="btn-secondary btn" href="/employee/jobs">Back to Jobs</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

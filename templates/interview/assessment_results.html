@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Results - {{ test.job_title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">📊</span>Assessment Results</h2>
+    <div class="nav">
+      {% if role == "EMPLOYEE" %}
+        <a href="/employee/overview">📊 Overview</a>
+        <a href="/employee/applications">📜 Applications</a>
+        <a href="/logout">Logout</a>
+      {% elif role == "EMPLOYER" %}
+        <a href="/employer/overview">📊 Overview</a>
+        <a href="/employer/applications">📥 Applications</a>
+        <a href="/logout">Logout</a>
+      {% elif role == "ADMIN" %}
+        <a href="/admin/dashboard">📊 Dashboard</a>
+        <a href="/logout">Logout</a>
+      {% endif %}
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages">
+            {% for message in messages %}
+              {% if "success" in message.lower() %}
+                <div class="flash flash-success">
+                  <span class="icon">✅</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif "error" in message.lower() %}
+                <div class="flash flash-error">
+                  <span class="icon">❌</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flash flash-info">
+                  <span class="icon">ℹ️</span>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Score Summary Card -->
+      <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+          <div>
+            <h3 style="margin: 0 0 8px 0; color: white; font-size: 24px;">📊 Assessment Results</h3>
+            <p style="margin: 0; color: rgba(255,255,255,0.9);">
+              <strong>{{ test.job_title }}</strong> - {{ test.company_name }}
+            </p>
+            {% if role == "EMPLOYER" or role == "ADMIN" %}
+            <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">
+              Candidate: {{ test.employee_name }}
+            </p>
+            {% endif %}
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 14px; margin-bottom: 4px; color: rgba(255,255,255,0.9);">Your Score</div>
+            <div style="font-size: 48px; font-weight: 700; color: white;">
+              {{ test.score }}%
+            </div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 4px;">
+              {% set correct_count = questions|selectattr('is_correct', 'equalto', 1)|list|length %}
+              {{ correct_count }} / {{ questions|length }} correct
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Questions and Answers -->
+      <div class="card">
+        <h3><span class="icon badge">📝</span>Questions & Answers</h3>
+        <p class="muted">Review your answers and see the correct solutions with detailed feedback.</p>
+        
+        {% for question in questions %}
+        <div class="question-result-card" style="margin-top: 24px; padding: 20px; border: 2px solid {% if question.is_correct %}#c8e6c9{% else %}#ffcdd2{% endif %}; border-radius: 12px; background: {% if question.is_correct %}#f1f8f4{% else %}#fff5f5{% endif %};">
+          <div style="display: flex; align-items: start; gap: 16px; margin-bottom: 16px;">
+            <div style="background: {% if question.is_correct %}#4caf50{% else %}#f44336{% endif %}; color: white; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0;">
+              {{ loop.index }}
+            </div>
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                <h4 style="margin: 0; color: #1d2a4a; font-size: 18px;">{{ question.question_text }}</h4>
+                <span class="pill {% if question.is_correct %}pill-success{% else %}pill-error{% endif %}" style="flex-shrink: 0; margin-left: 12px;">
+                  {% if question.is_correct %}✓ Correct{% else %}✗ Incorrect{% endif %}
+                </span>
+              </div>
+              <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                  <div>
+                    <strong style="color: #666; font-size: 12px; text-transform: uppercase;">Your Answer:</strong>
+                    <div style="margin-top: 4px; font-size: 16px; color: #1d2a4a;">
+                      {% if question.selected_option %}
+                        <strong>{{ question.selected_option }})</strong> 
+                        {% if question.selected_option == 'A' %}{{ question.option_a }}
+                        {% elif question.selected_option == 'B' %}{{ question.option_b }}
+                        {% elif question.selected_option == 'C' %}{{ question.option_c }}
+                        {% elif question.selected_option == 'D' %}{{ question.option_d }}
+                        {% endif %}
+                      {% else %}
+                        <span style="color: #999;">Not answered</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div>
+                    <strong style="color: #666; font-size: 12px; text-transform: uppercase;">Correct Answer:</strong>
+                    <div style="margin-top: 4px; font-size: 16px; color: #0f9d58;">
+                      <strong>{{ question.correct_option }})</strong> 
+                      {% if question.correct_option == 'A' %}{{ question.option_a }}
+                      {% elif question.correct_option == 'B' %}{{ question.option_b }}
+                      {% elif question.correct_option == 'C' %}{{ question.option_c }}
+                      {% elif question.correct_option == 'D' %}{{ question.option_d }}
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {% if question.feedback %}
+              <div style="background: #e3f2fd; border-left: 4px solid #0f7bda; padding: 12px; border-radius: 8px; margin-top: 12px;">
+                <strong style="color: #0d47a1; font-size: 14px;">💡 Feedback:</strong>
+                <p style="margin: 8px 0 0 0; color: #1565c0; font-size: 14px; line-height: 1.6;">{{ question.feedback }}</p>
+              </div>
+              {% endif %}
+              
+              {% if role == "EMPLOYEE" %}
+              <div style="margin-top: 12px;">
+                <label style="font-size: 14px; color: #666; margin-bottom: 8px; display: block;">
+                  <strong>Add feedback for this question (optional):</strong>
+                </label>
+                <textarea name="feedback_{{ question.test_question_id }}" rows="2" 
+                          placeholder="Share your thoughts about this question..." 
+                          style="width: 100%; padding: 10px; border: 1px solid #d6ddeb; border-radius: 8px; font-size: 14px;">{{ question.feedback or '' }}</textarea>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Feedback Form (only for employees) -->
+      {% if role == "EMPLOYEE" %}
+      <div class="card" style="margin-top: 24px;">
+        <h3><span class="icon badge">💬</span>Overall Feedback</h3>
+        <p class="muted">Your feedback helps us improve the assessment experience. Please share your thoughts.</p>
+        
+        <form method="post" style="margin-top: 20px;">
+          <div class="grid two" style="margin-bottom: 20px;">
+            <div>
+              <label><strong>Overall Rating</strong> <span style="color: #d93025;">*</span></label>
+              <select name="overall_rating" required style="padding: 12px;">
+                <option value="">Select rating...</option>
+                <option value="5" {% if feedback and feedback.overall_rating == 5 %}selected{% endif %}>⭐⭐⭐⭐⭐ Excellent</option>
+                <option value="4" {% if feedback and feedback.overall_rating == 4 %}selected{% endif %}>⭐⭐⭐⭐ Very Good</option>
+                <option value="3" {% if feedback and feedback.overall_rating == 3 %}selected{% endif %}>⭐⭐⭐ Good</option>
+                <option value="2" {% if feedback and feedback.overall_rating == 2 %}selected{% endif %}>⭐⭐ Fair</option>
+                <option value="1" {% if feedback and feedback.overall_rating == 1 %}selected{% endif %}>⭐ Poor</option>
+              </select>
+            </div>
+            <div>
+              <label><strong>Difficulty Level</strong> <span style="color: #d93025;">*</span></label>
+              <select name="difficulty_rating" required style="padding: 12px;">
+                <option value="">Select difficulty...</option>
+                <option value="1" {% if feedback and feedback.difficulty_rating == 1 %}selected{% endif %}>Too Easy</option>
+                <option value="2" {% if feedback and feedback.difficulty_rating == 2 %}selected{% endif %}>Easy</option>
+                <option value="3" {% if feedback and feedback.difficulty_rating == 3 %}selected{% endif %}>Just Right</option>
+                <option value="4" {% if feedback and feedback.difficulty_rating == 4 %}selected{% endif %}>Difficult</option>
+                <option value="5" {% if feedback and feedback.difficulty_rating == 5 %}selected{% endif %}>Too Difficult</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="grid two" style="margin-bottom: 20px;">
+            <div>
+              <label><strong>Question Clarity</strong> <span style="color: #d93025;">*</span></label>
+              <select name="clarity_rating" required style="padding: 12px;">
+                <option value="">Select clarity...</option>
+                <option value="5" {% if feedback and feedback.clarity_rating == 5 %}selected{% endif %}>Very Clear</option>
+                <option value="4" {% if feedback and feedback.clarity_rating == 4 %}selected{% endif %}>Clear</option>
+                <option value="3" {% if feedback and feedback.clarity_rating == 3 %}selected{% endif %}>Moderate</option>
+                <option value="2" {% if feedback and feedback.clarity_rating == 2 %}selected{% endif %}>Unclear</option>
+                <option value="1" {% if feedback and feedback.clarity_rating == 1 %}selected{% endif %}>Very Unclear</option>
+              </select>
+            </div>
+            <div>
+              <label><strong>Relevance to Job</strong> <span style="color: #d93025;">*</span></label>
+              <select name="relevance_rating" required style="padding: 12px;">
+                <option value="">Select relevance...</option>
+                <option value="5" {% if feedback and feedback.relevance_rating == 5 %}selected{% endif %}>Highly Relevant</option>
+                <option value="4" {% if feedback and feedback.relevance_rating == 4 %}selected{% endif %}>Relevant</option>
+                <option value="3" {% if feedback and feedback.relevance_rating == 3 %}selected{% endif %}>Somewhat Relevant</option>
+                <option value="2" {% if feedback and feedback.relevance_rating == 2 %}selected{% endif %}>Not Very Relevant</option>
+                <option value="1" {% if feedback and feedback.relevance_rating == 1 %}selected{% endif %}>Not Relevant</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <label><strong>Comments</strong></label>
+            <textarea name="comments" rows="4" placeholder="Share your overall experience with this assessment..." style="width: 100%; padding: 12px; border: 1px solid #d6ddeb; border-radius: 8px;">{{ feedback.comments if feedback else '' }}</textarea>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <label><strong>Suggestions for Improvement</strong></label>
+            <textarea name="suggestions" rows="4" placeholder="Any suggestions to improve the assessment experience..." style="width: 100%; padding: 12px; border: 1px solid #d6ddeb; border-radius: 8px;">{{ feedback.suggestions if feedback else '' }}</textarea>
+          </div>
+          
+          <div class="form-actions">
+            <button type="submit" class="btn" style="background: linear-gradient(135deg, #0f9d58 0%, #0d8047 100%);">
+              💬 Submit Feedback
+            </button>
+            <a href="/employee/applications" class="btn-secondary btn">Back to Applications</a>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+      <!-- Show feedback to employer/admin -->
+      {% if (role == "EMPLOYER" or role == "ADMIN") and feedback %}
+      <div class="card" style="margin-top: 24px; background: #f0f7ff; border-left: 4px solid #0f7bda;">
+        <h3><span class="icon badge">💬</span>Candidate Feedback</h3>
+        <div class="grid two" style="margin-top: 16px;">
+          <div>
+            <p><strong>Overall Rating:</strong> {{ '⭐' * feedback.overall_rating }} ({{ feedback.overall_rating }}/5)</p>
+            <p><strong>Difficulty:</strong> {{ feedback.difficulty_rating }}/5</p>
+          </div>
+          <div>
+            <p><strong>Clarity:</strong> {{ feedback.clarity_rating }}/5</p>
+            <p><strong>Relevance:</strong> {{ feedback.relevance_rating }}/5</p>
+          </div>
+        </div>
+        {% if feedback.comments %}
+        <div style="margin-top: 16px;">
+          <strong>Comments:</strong>
+          <p style="margin-top: 8px; color: #4a5672;">{{ feedback.comments }}</p>
+        </div>
+        {% endif %}
+        {% if feedback.suggestions %}
+        <div style="margin-top: 16px;">
+          <strong>Suggestions:</strong>
+          <p style="margin-top: 8px; color: #4a5672;">{{ feedback.suggestions }}</p>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+

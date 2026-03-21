@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Player - Test #{{ test_id }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h2><span class="icon">👑</span>Admin Dashboard</h2>
+    <div class="nav">
+      <a href="/admin/dashboard">📊 Overview</a>
+      <a href="/admin/companies">🏢 Employers</a>
+      <a href="/admin/employees">👥 Employees</a>
+      <a href="/admin/proctoring_sessions" class="active">🔍 Proctoring</a>
+      <a href="/admin/analytics">📈 Analytics</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </header>
+  <div class="page">
+    <div class="container">
+      <div class="banner">
+        <strong><span class="icon">🎥</span>Assessment Test Video Player</strong>
+        <small>Test #{{ test_id }} - {{ test.job_title or 'N/A' }} - {{ test.employee_name or 'N/A' }}</small>
+      </div>
+
+      {% if has_video %}
+      <div class="card">
+        <h3><span class="icon badge">📹</span>Recorded Video</h3>
+        <div style="margin-top: 16px;">
+          <video id="videoPlayer" controls style="width: 100%; max-width: 800px; border-radius: 8px; background: #000;">
+            <source src="/admin/video/{{ test_id }}" type="video/webm">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+        <div style="margin-top: 16px;">
+          <p><strong>Test Information:</strong></p>
+          <ul style="line-height: 1.8;">
+            <li><strong>Test ID:</strong> #{{ test_id }}</li>
+            <li><strong>Employee:</strong> {{ test.employee_name or 'N/A' }}</li>
+            <li><strong>Job Title:</strong> {{ test.job_title or 'N/A' }}</li>
+            <li><strong>Status:</strong> 
+              {% if test.status == 'TERMINATED' %}
+                <span class="pill pill-error">Terminated</span>
+              {% elif test.status == 'COMPLETED' %}
+                <span class="pill pill-success">Completed</span>
+              {% else %}
+                <span class="pill pill-info">{{ test.status }}</span>
+              {% endif %}
+            </li>
+            {% if test.score is not none %}
+            <li><strong>Score:</strong> <span class="pill {% if test.score >= 60 %}pill-success{% elif test.score >= 40 %}pill-warning{% else %}pill-error{% endif %}">{{ test.score }}%</span></li>
+            {% endif %}
+            {% if test.created_at %}
+            <li><strong>Created At:</strong> {{ test.created_at[:19] if test.created_at|length > 19 else test.created_at }}</li>
+            {% endif %}
+          </ul>
+        </div>
+        <div class="form-actions" style="margin-top: 16px;">
+          <a href="/admin/video/{{ test_id }}" download class="btn" style="background: #0f9d58;">
+            💾 Download Video
+          </a>
+          <a href="/admin/proctoring_sessions" class="btn-secondary btn">
+            ← Back to Proctoring Sessions
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="card" style="background: #ffebee; border-left: 4px solid #d93025;">
+        <h3 style="margin-top: 0; color: #d93025;"><span class="icon badge">⚠️</span>No Video Available</h3>
+        <p style="color: #c62828; margin: 16px 0;">
+          No video recording is available for this assessment test. This could happen if:
+        </p>
+        <ul style="line-height: 1.8; color: #c62828;">
+          <li>The test was not started or completed</li>
+          <li>Video recording was disabled or failed</li>
+          <li>The video chunks were not saved properly</li>
+        </ul>
+        <div class="form-actions" style="margin-top: 16px;">
+          <a href="/admin/proctoring_sessions" class="btn-secondary btn">
+            ← Back to Proctoring Sessions
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
+
+
+
